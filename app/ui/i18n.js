@@ -685,6 +685,7 @@ const T = [
   ['Nightly', 'Nightly', 'Nightly', 'Nightly'],
   ['– dobrze przetestowana, polecana.', '– well tested, recommended.', '– gut getestet, empfohlen.', ': bien probada, recomendada.'],
   ['– więcej funkcji i rozwiązań eksperymentalnych, za to mniej stabilna. Nowa wersja instaluje się przy następnym uruchomieniu aplikacji.', '– more features and experimental changes, but less stable. A new version installs the next time you start the app.', '– mehr Funktionen und experimentelle Lösungen, dafür weniger stabil. Eine neue Version wird beim nächsten Start der App installiert.', ': más funciones y soluciones experimentales, pero menos estable. Una nueva versión se instala la próxima vez que abras la app.'],
+  ['Podgląd skina z przodu', 'Front view of the skin', 'Skin-Vorschau von vorne', 'Vista frontal del skin'],
 ]
 const LANGS = { pl: 0, en: 1, de: 2, es: 3 }
 const DICT = {}; for (const row of T) DICT[row[0]] = row

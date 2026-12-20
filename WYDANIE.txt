@@ -4,9 +4,15 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.7
+wersja: 3.6.8
 
-# Co nowego – Craftmate 3.6.7
+# Co nowego – Craftmate 3.6.8
+- Naprawione budowanie 3.6.7 (brakowało tłumaczenia opisu podglądu skina) – wszystko z 3.6.7 wchodzi teraz
+- Strona: „Dzień z botem” – przypięta scena, która przy przewijaniu przechodzi przez rano (drewno), południe (dom),
+  wieczór (farma) i noc (obrona); niebo zmienia kolor płynnie, tekst i kropki postępu razem z nią
+- Strona: sekcja „Pytania” (cheat?, serwery, konto bota, skąd AI, koszt, Windows) i link do niej w menu
+
+# Wcześniej – Craftmate 3.6.7
 - Aktualizacje nie instalują się już same w trakcie działania. Aplikacja tylko mówi, że jest nowa wersja; instaluje
   się przy następnym uruchomieniu (albo od razu po kliknięciu w Aplikacja → Aktualizacje)
 - Skin AI: bot z kontem Microsoft dostaje skin robota Craftmate (nasz własny) albo Twój plik .png – Aplikacja → Skin
