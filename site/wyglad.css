@@ -63,8 +63,7 @@
   --blok-pien: #8a6a45; /* pień | kolor */
   --blok-liscie: #3d7f3a; /* liście | kolor */
   --blok-kamien: #8f949b; /* kamień | kolor */
-  --bot-koszulka: #d9822b; /* koszulka głównego bota | kolor */
-  --bot-skora: #b9bec6; /* głowa bota (metalowa) | kolor */
+  --bot-skora: #b9bec6; /* (nieużywane: bot ma skin AI z pliku bot-przod.png) | kolor */
   --gracz-koszulka: #3f6f8f; /* bluza gracza („Ty”) | kolor */
   --gracz-skora: #e3b48c; /* twarz gracza | kolor */
 
@@ -76,7 +75,7 @@
 
   /* == Animacja dochodzących botów (rój) == */
   --anim: 1; /* animacja: 1 włączona, 0 wyłączona | wybór 1/0 */
-  --anim-boty: 3; /* ile botów dochodzi do głównego | liczba 0-6 1 */
+  --anim-boty: 0; /* ile botów dochodzi do głównego | liczba 0-6 1 */
   --anim-styl: wjazd; /* jak się pojawiają | wybór pop/spadanie/teleport/wjazd */
   --anim-czas: 0.5s; /* jak długo trwa pojawienie się jednego | liczba 0.2-2 0.1 s */
   --anim-odstep: 0.3s; /* przerwa między kolejnymi botami | liczba 0-2 0.1 s */
