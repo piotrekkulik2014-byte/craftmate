@@ -29,7 +29,8 @@
   /* == Czcionki == */
   --font-head: 'Bricolage Grotesque'; /* nagłówki | czcionka */
   --font-body: 'DM Sans'; /* zwykły tekst | czcionka */
-  --font-pixel: 'Pixelify Sans'; /* podpisy nad postaciami i czat na wyspie | czcionka */
+  --font-czat: 'DM Sans'; /* czat na wyspie i w rozmowie | czcionka */
+  --font-pixel: 'Pixelify Sans'; /* podpisy nad postaciami (AI, Ty) | czcionka */
   --text-size: 16px; /* wielkość tekstu | liczba 14-20 1 px */
   --head-weight: 500; /* grubość nagłówków | wybór 500/600/700 */
 

@@ -4,6 +4,7 @@ module.exports = () => ({
   server: { host: '', port: 25565, version: 'auto', lan: false, viewDistance: 12 },   // host: IP albo domena; lan: szukaj otwartego świata LAN (port sam); viewDistance: 12 | 8 | 6 chunków
   bot: { username: 'Craftmate', owner: '', obeyOthers: true, auth: 'offline', aliases: [] }, // auth: offline | microsoft
   // 3.5 drużyna: dodatkowe boty [{ username, mode: 'razem'|'osobno', auth, enabled, aliases, settings: { ai, behavior } }]
+  skin: { mode: 'ai', variant: 'classic' }, // 3.6.7: skin bota z kontem Microsoft: 'ai' (robot Craftmate), 'plik' (data: base64 PNG), 'brak'
   legal: {}, // 3.6.4: { accepted: wersja dokumentów, at } – ustawia okno po akceptacji regulaminu i polityki prywatności
   privacy: { share: false }, // 3.6.4: udostępnianie danych o błędach – opcjonalne, domyślnie wyłączone (na razie nic nie wysyła)
   team: { sameSettings: true, greet: false, swarm: false, joinDelay: 5, bots: [] }, // 3.6.3: rój (do 20 botów w osobnych wątkach) tylko po włączeniu; // 3.5: powitanie na czacie publicznym tylko na życzenie (na cudzych serwerach wygląda jak spam)
@@ -38,7 +39,7 @@ module.exports = () => ({
   },
   // Alfa: eksperymenty włączane niezależnie w aplikacji.
   lab: { v3: true, ollamaTools: false, pvp2: false, build2: false, instinct2: false, commands: false, goals29: true, channels29: true, kernel30: true }, // 3.0: nowe jądro (planer, kanały, trasy) domyślnie włączone
-  app: { autoJoin: true, configured: false, devMode: false, webView: true, viewPort: 3007, viewRefreshMs: 3000, lang: 'auto', theme: 'auto', accent: 'copper', accentColor: '#d97757', motion: true, scale: 'm', density: 'normal', corners: 'normal', surface: 'soft', slimSide: false, tintSide: false, autoUpdate: true, updateRepo: 'piotrekkulik2014-byte/craftmate', updateChannel: 'main' }
+  app: { autoJoin: true, configured: false, devMode: false, webView: true, viewPort: 3007, viewRefreshMs: 3000, lang: 'auto', theme: 'auto', accent: 'grass', accentColor: '#46822d', motion: true, scale: 'm', density: 'normal', corners: 'normal', surface: 'soft', slimSide: false, tintSide: false, autoUpdate: true, updateRepo: 'piotrekkulik2014-byte/craftmate', updateChannel: 'main' }
 })
 
 // Katalog przełączników w zakładce Alfa + droga do 4.0 (odliczanie w aplikacji; pełny plan: PLAN-4.0.md)

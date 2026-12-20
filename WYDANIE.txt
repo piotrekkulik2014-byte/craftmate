@@ -4,9 +4,20 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.6
+wersja: 3.6.7
 
-# Co nowego – Craftmate 3.6.6
+# Co nowego – Craftmate 3.6.7
+- Aktualizacje nie instalują się już same w trakcie działania. Aplikacja tylko mówi, że jest nowa wersja; instaluje
+  się przy następnym uruchomieniu (albo od razu po kliknięciu w Aplikacja → Aktualizacje)
+- Skin AI: bot z kontem Microsoft dostaje skin robota Craftmate (nasz własny) albo Twój plik .png – Aplikacja → Skin
+  bota, domyślnie włączone. Konto offline nie ma skina do zmiany
+- Kanały nazywają się teraz Stabilna i Nightly (w aplikacji i na stronie)
+- Aplikacja spokojniejsza: akcent w kolorze mchu zamiast miedzi, menu i nagłówki bez kolorowych kafelków i poświat,
+  szerokie karty panelu na całą szerokość, bez emoji na przyciskach, podgląd skina jak postać w grze
+- Strona: stopka „Piotrek 644381”, hovery na przyciskach, kartach, linkach i planie, czat zwykłą czcionką
+  i przetłumaczony na każdy język
+
+# Wcześniej – Craftmate 3.6.6
 - Strona żywsza, w stylu Apple: duży nagłówek, który wjeżdża słowo po słowie, wyspa na niebie o zachodzie,
   która lekko się przybliża przy przewijaniu, jasne sekcje na zmianę z ciemnymi
 - Nowa sekcja z rozmową na czacie (linijka po linijce, jak w grze) i sekcja z liczbami (20 botów, 4 języki, 0 danych)

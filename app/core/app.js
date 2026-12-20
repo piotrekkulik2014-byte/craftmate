@@ -148,12 +148,15 @@ function setup (env) {
   handle('dev:open', () => shell.openPath(env.devDir()))
   handle('view:open', () => { if (viewPort) shell.openExternal(`http://localhost:${viewPort}`); return !!viewPort })
 
-  // AKTUALIZACJE SAME: po starcie i co 30 minut. (W powłoce sprawdzanie przy starcie szło, zanim aplikacja
-  // znała swoją wersję, i po cichu się wywalało – dlatego robi to kod, który sam się aktualizuje poprawką.)
+  // AKTUALIZACJE (3.6.7): w trakcie działania NIC się samo nie instaluje – tylko sprawdzamy i mówimy, że jest nowa
+  // wersja. Instaluje się przy następnym uruchomieniu aplikacji (powłoka: updates.startup) albo po kliknięciu.
+  // Wcześniej poprawka wchodziła w locie co 30 minut, bez kliknięcia i bez restartu – Piotrek 644381 tego nie chce.
+  let told = ''
   async function autoUpdate () {
     if (!S().app.autoUpdate || env.codeInfo.kind === 'dev' || !env.updates) return
     const r = await env.updates.check()
-    if (r && r.patch) { const a = await env.updates.apply(); if (!a.ok) send('update', { error: 'Aktualizacja: ' + a.error }) } else if (r && r.full) send('update', r)
+    const v = r && (r.patch || r.full) ? String(r.version || '') : ''
+    if (v && v !== told) { told = v; send('update', { later: true, version: r.version, full: !!r.full }) }
   }
   // Ollama uruchomiona przez nas zamyka się razem z aplikacją
   const quitOllama = () => models.stopOllama(); app.on('will-quit', quitOllama)

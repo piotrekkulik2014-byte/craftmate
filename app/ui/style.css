@@ -25,7 +25,7 @@ h1 { font-size: calc(22px * var(--fs)); margin: 0 0 16px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .card.grow { flex: 1; min-height: 220px; }
 .card-title { font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); display: flex; }
-.big { font-size: calc(20px * var(--fs)); font-weight: 600; }
+.big { font-size: calc(19px * var(--fs)); font-weight: 500; letter-spacing: -.01em; }
 .muted { color: var(--muted); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row input, .row select { flex: 1; }
@@ -131,11 +131,12 @@ nav button { transition: background .12s; margin-bottom: 2px; }
 nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .nav-group { font-size: calc(10.5px * var(--fs));  color: var(--muted); padding: 12px 10px 4px; }
 nav button { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; padding: 8px 10px; transition: color var(--dur) var(--ease), background var(--dur); }
-nav button.active { background: none; color: #fff; }
+nav button.active { background: none; color: var(--text); font-weight: 500; }
+nav button.active .ic { color: var(--accent); }
 nav button:not(.active):hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 nav button .ic { transition: transform var(--dur) var(--ease); }
-nav button:hover .ic { transform: scale(1.12); }
-.nav-ind { position: absolute; left: 0; right: 0; height: 34px; border-radius: 8px; background: var(--accent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+
+.nav-ind { position: absolute; left: 0; right: 0; height: 34px; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent);
   transition: transform .32s var(--ease), height .32s var(--ease); z-index: 0; pointer-events: none; }
 
 /* stopka menu: droga do 4.0 */
@@ -155,10 +156,11 @@ nav button:hover .ic { transform: scale(1.12); }
 .road-steps li.next { background: var(--accent-soft); }
 
 /* nagłówek strony */
-header.page { display: flex; gap: 14px; align-items: center; margin-bottom: 4px; }
+header.page { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+header.page h1 { font-size: calc(26px * var(--fs)); font-weight: 600; letter-spacing: -.01em; }
 header.page h1 { margin: 0; }
 header.page p { margin: 2px 0 0; }
-.page-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+.page-ic { display: none; }
 .page-ic .ic { width: calc(22px * var(--fs)); height: calc(22px * var(--fs)); }
 
 /* przejścia: zakładka wjeżdża, karty po kolei */
@@ -376,3 +378,17 @@ button, input, select, textarea { font-size: inherit; }
 .legal-accept .row, .legal-read { justify-content: flex-end; }
 #legal.read .legal-accept, #legal:not(.read) .legal-read { display: none; }
 #legal-yes:disabled { opacity: .5; cursor: default; }
+
+/* 3.6.7: skin bota – podgląd w pikselach obok wyboru */
+.skin-row { display: flex; gap: 16px; align-items: center; }
+.skin-row .field { flex: 1; }
+#skin-preview { width: 48px; height: 96px; padding: 8px 16px; box-sizing: content-box; image-rendering: pixelated; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); flex: none; transition: opacity .2s; }
+#skin-preview.off { opacity: .35; }
+
+/* 3.6.7 unslop: szerokie karty panelu na całą szerokość siatki, spokojniejsze akcje i paski */
+#tab-panel .card.wide, .tab > .cards + .card.wide { grid-column: 1 / -1; }
+.bar { height: 6px; border-radius: 3px; }
+.card { transition: border-color var(--dur) var(--ease); }
+.card:hover { border-color: color-mix(in srgb, var(--text) 14%, var(--line)); }
+button.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+#tab-panel > .card.wide { max-width: none; }

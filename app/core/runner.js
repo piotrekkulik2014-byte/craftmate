@@ -441,6 +441,8 @@ class BotRunner extends EventEmitter {
 
     bot.once('spawn', () => {
       try { this._onSpawn(bot) } catch (e) { U.log('start: ' + (e.stack || e.message)) }
+      // 3.6.7: skin AI (albo wgrany plik) na koncie bota Microsoft – Ustawienia → Bot → Skin
+      require('./skin').apply({ cfg: this.getCfg(), client: bot._client, dataDir: this.dataDir }).then((m) => { if (m) U.log(m) }, (e) => U.log('Skin: ' + e.message))
       this.applyView() // zasięg serwera już znany
     })
     bot.on('playerLeft', (p) => {

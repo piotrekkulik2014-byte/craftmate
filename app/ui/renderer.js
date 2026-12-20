@@ -26,8 +26,8 @@ document.addEventListener('keydown', (e) => {
 })
 
 // ---------- WYGLĄD: motyw, akcent, animacje (zapis w ustawieniach aplikacji, widać od razu) ----------
-const ACCENTS = { copper: ['#d97757', '#c4643f'], grass: ['#4caf50', '#3b8f3f'], diamond: ['#2bb3c0', '#1f949f'], lapis: ['#3f6fd8', '#2f59b8'], amethyst: ['#9b59d0', '#7f43b3'], redstone: ['#e0443e', '#bf302b'], gold: ['#d9a520', '#b8890f'] }
-const LOOK_DEF = { lang: 'auto', theme: 'auto', accent: 'copper', accentColor: '#d97757', motion: true, scale: 'm', density: 'normal', corners: 'normal', surface: 'soft', slimSide: false, tintSide: false }
+const ACCENTS = { copper: ['#d97757', '#c4643f'], grass: ['#46822d', '#3a6d25'], diamond: ['#2bb3c0', '#1f949f'], lapis: ['#3f6fd8', '#2f59b8'], amethyst: ['#9b59d0', '#7f43b3'], redstone: ['#e0443e', '#bf302b'], gold: ['#d9a520', '#b8890f'] }
+const LOOK_DEF = { lang: 'auto', theme: 'auto', accent: 'grass', accentColor: '#46822d', motion: true, scale: 'm', density: 'normal', corners: 'normal', surface: 'soft', slimSide: false, tintSide: false }
 const SCALE = { s: 0.92, m: 1, l: 1.1, xl: 1.22 }
 const darker = (hex) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.round(v * 0.85)); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join('') }
 function applyLook (app) {
@@ -294,6 +294,7 @@ function collectRaw () {
     ...S,
     server: { host: val('host'), port: num('port') || 25565, version: $('version').value || 'auto', lan: chk('lan'), viewDistance: Number.isFinite(Number($('viewDistance').value)) ? Number($('viewDistance').value) : 12 },
     bot: { ...S.bot, username: val('username') || 'Craftmate', owner: val('owner'), obeyOthers: chk('obeyOthers'), auth: $('auth').value, aliases: list('aliases') },
+    skin: { ...(S.skin || {}), mode: $('skin-mode').value, data: SKIN_DATA !== undefined ? SKIN_DATA : (S.skin || {}).data },
     ai: {
       ...S.ai, provider: p, models, keys,
       model: p === 'claude-app' ? 'claude (aplikacja)' : models[p],
@@ -716,6 +717,7 @@ claude.on('update', (m) => {
   if (m.applied) addLog(`Zainstalowano: ${m.from ? releaseKind(m.from, m.applied).what : 'aktualizacja'} ${m.applied}.`)
   else if (m.progress) { addLog(m.progress); $('update-result').textContent = m.progress; $('update-banner-ver').textContent = m.progress }
   else if (m.error) addLog(m.error, 'ERROR')
+  else if (m.later) { addLog(`Jest nowa wersja ${m.version}. Zainstaluje się przy następnym uruchomieniu aplikacji (albo teraz: Aplikacja → Aktualizacje).`); $('update-result').textContent = `Jest ${m.version} – zainstaluje się przy następnym uruchomieniu` }
   else if (m.full) { needsReinstall(m); addLog(m.auto ? `Jest ${m.version} – pobieram i uruchamiam aplikację ponownie…` : `Jest ${m.version} – aktualizacja wymaga ponownego uruchomienia aplikacji (przycisk u góry).`, 'WARN') }
 })
 
@@ -812,6 +814,44 @@ function openWizard () {
   $('wizard').classList.add('show')
 }
 
+// ---------- SKIN BOTA (3.6.7) ----------
+let SKIN_DATA // undefined = bez zmian; base64 nowo wybranego pliku
+// postać z przodu z pliku skina (głowa, tułów, ręce, nogi), jak w grze; stary skin 64×32 ma lewą rękę/nogę jak prawą
+function drawSkin (src) {
+  const img = new Image()
+  img.onload = () => {
+    const c = $('skin-preview').getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 16, 32)
+    const old = img.height === 32
+    const part = (sx, sy, w, h, dx, dy) => c.drawImage(img, sx, sy, w, h, dx, dy, w, h)
+    part(8, 8, 8, 8, 4, 0); part(20, 20, 8, 12, 4, 8); part(44, 20, 4, 12, 0, 8)
+    old ? part(44, 20, 4, 12, 12, 8) : part(36, 52, 4, 12, 12, 8)
+    part(4, 20, 4, 12, 4, 20); old ? part(4, 20, 4, 12, 8, 20) : part(20, 52, 4, 12, 8, 20)
+    if (!old) part(40, 8, 8, 8, 4, 0) // druga warstwa głowy (np. kask)
+  }
+  img.src = src
+}
+const skinShow = () => {
+  const sk = S.skin || {}; const mode = $('skin-mode').value
+  $('skin-file-row').classList.toggle('hidden', mode !== 'plik')
+  const data = SKIN_DATA !== undefined ? SKIN_DATA : sk.data
+  drawSkin(mode === 'plik' && data ? 'data:image/png;base64,' + data : '../core/assets/skin-ai.png')
+  $('skin-preview').classList.toggle('off', mode === 'brak')
+}
+function fillSkin () { $('skin-mode').value = (S.skin || {}).mode || 'ai'; SKIN_DATA = undefined; $('skin-file-note').textContent = (S.skin || {}).data ? 'Plik wgrany' : ''; skinShow() }
+$('skin-mode').onchange = skinShow
+$('skin-file').onchange = () => {
+  const f = $('skin-file').files[0]; if (!f) return
+  const rd = new FileReader()
+  rd.onload = () => {
+    const b = new Uint8Array(rd.result); const dv = new DataView(rd.result)
+    const w = b.length > 24 ? dv.getUint32(16) : 0; const h = b.length > 24 ? dv.getUint32(20) : 0
+    if (dv.getUint32(0) !== 0x89504e47 || w !== 64 || (h !== 64 && h !== 32) || b.length > 24 * 1024) { $('skin-file-note').textContent = 'To nie jest skin: potrzebny PNG 64×64 (do 24 KB)'; return }
+    let bin = ''; b.forEach(x => { bin += String.fromCharCode(x) }); SKIN_DATA = btoa(bin)
+    $('skin-file-note').textContent = 'Plik gotowy – kliknij Zapisz'; skinShow()
+  }
+  rd.readAsArrayBuffer(f)
+}
+
 // ---------- REGULAMIN I PRYWATNOŚĆ (3.6.4) ----------
 // Przy pierwszym uruchomieniu (i gdy zmieni się wersja dokumentów) trzeba je zaakceptować, zanim cokolwiek ruszy.
 // Udostępnianie danych jest osobno i jest opcjonalne – domyślnie wyłączone; na razie zapisujemy tylko wybór.
@@ -856,7 +896,7 @@ $('share-data').onchange = async () => { S = { ...S, privacy: { ...(S.privacy ||
 // ---------- start ----------
 ;(async () => {
   S = await claude.getSettings()
-  fill(); fillPrivacy()
+  fill(); fillPrivacy(); fillSkin()
   if (!legalOk()) await openLegal(false) // najpierw regulamin; bez akceptacji dalej nie idziemy
   if (!S.app.configured || !S.bot.owner || (!S.server.host && !S.server.lan)) openWizard() // przy pierwszym uruchomieniu trzeba skonfigurować
   else ping()

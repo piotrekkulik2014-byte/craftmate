@@ -98,7 +98,7 @@
     </div>
 
     <div class="card wide">
-      <div class="card-title">Mapa <span class="right"><button class="link" id="view-top">z góry wokół ciebie</button> · <button class="link" id="view-side">przekrój przy bocie</button> · <button class="link" id="open-aiview">🔍 co widzi AI (w przeglądarce)</button></span></div>
+      <div class="card-title">Mapa <span class="right"><button class="link" id="view-top">z góry wokół ciebie</button> · <button class="link" id="view-side">przekrój przy bocie</button> · <button class="link" id="open-aiview">co widzi AI (w przeglądarce)</button></span></div>
       <div id="view-box" class="muted">Kliknij, żeby narysować mapę z tego, co bot widział (P – ty, C – bot).</div>
     </div>
 
@@ -386,7 +386,7 @@
       <div class="card-title">Kolor akcentu</div>
       <div class="accents" id="accents">
         <label title="Miedź"><input type="radio" name="accent" value="copper"><span style="--sw:#d97757"></span></label>
-        <label title="Trawa"><input type="radio" name="accent" value="grass"><span style="--sw:#4caf50"></span></label>
+        <label title="Trawa"><input type="radio" name="accent" value="grass"><span style="--sw:#46822d"></span></label>
         <label title="Diament"><input type="radio" name="accent" value="diamond"><span style="--sw:#2bb3c0"></span></label>
         <label title="Lapis"><input type="radio" name="accent" value="lapis"><span style="--sw:#3f6fd8"></span></label>
         <label title="Ametyst"><input type="radio" name="accent" value="amethyst"><span style="--sw:#9b59d0"></span></label>
@@ -435,14 +435,21 @@
       </div></div>
       <div class="group"><h3 class="group-title">Kanał aktualizacji</h3>
       <div class="group-body">
-        <p class="muted hint"><b>main</b> – wydania główne (domyślnie). <b>jasdeverp</b> – wersje testowe kolegi, mogą działać inaczej. Po zmianie kliknij „Zapisz” – aplikacja sama pobierze wersję z wybranego kanału.</p>
-        <label class="field"><em class="f-name">Kanał</em><select id="updateChannel"><option value="main">main</option><option value="jasdeverp">jasdeverp</option></select></label>
+        <p class="muted hint"><b>Stabilna</b> – dobrze przetestowana, polecana. <b>Nightly</b> – więcej funkcji i rozwiązań eksperymentalnych, za to mniej stabilna. Nowa wersja instaluje się przy następnym uruchomieniu aplikacji.</p>
+        <label class="field"><em class="f-name">Kanał</em><select id="updateChannel"><option value="main">Stabilna</option><option value="jasdeverp">Nightly</option></select></label>
         <div class="muted" id="channel-info">—</div>
       </div></div>
       <div class="group"><h3 class="group-title">Konto Minecraft bota</h3>
       <div class="group-body">
         <label class="field"><em class="f-name">Konto bota</em><select id="auth"><option value="offline">bez konta – serwer własny / w sieci domowej (online-mode=false)</option><option value="microsoft">konto Microsoft – serwery publiczne (bot potrzebuje własnego konta Minecraft)</option></select></label>
         <p class="muted hint" id="auth-note">Na publicznych serwerach boty bywają zakazane – sprawdź regulamin, żeby nie dostać bana.</p>
+      </div></div>
+      <div class="group"><h3 class="group-title">Skin bota</h3>
+      <div class="group-body">
+        <div class="skin-row"><canvas id="skin-preview" width="16" height="32" aria-label="Podgląd skina z przodu"></canvas>
+        <label class="field"><em class="f-name">Jak wygląda bot</em><select id="skin-mode"><option value="ai">Skin AI – robot Craftmate (domyślnie)</option><option value="plik">Mój plik skina (.png)</option><option value="brak">Nie zmieniaj skina konta</option></select></label></div>
+        <div class="row hidden" id="skin-file-row"><input type="file" id="skin-file" accept="image/png"><span class="muted" id="skin-file-note"></span></div>
+        <p class="muted hint">Działa tylko na koncie Microsoft bota (nie na koncie offline) i zmienia skin tego konta. Inni zobaczą go po następnym wejściu bota na serwer.</p>
       </div></div>
       <div class="group"><h3 class="group-title">Jądro 3.0</h3>
       <div class="group-body">
@@ -452,12 +459,12 @@
       <div class="group"><h3 class="group-title">Zgłoszenia na GitHubie (publiczne)</h3>
       <div class="group-body">
         <p class="muted hint">Każdy z kontem GitHub może zgłosić błąd, pomysł, podzielić się schematem budowli albo wtyczką i dołączyć pliki. Automat sprawdza przysłane pliki i odpisuje (niczego nie uruchamia). Nie wysyłaj kluczy API ani haseł.</p>
-        <div class="row"><button class="gh-form" data-form="1-blad.yml" type="button">Zgłoś błąd</button><button class="gh-form" data-form="2-pomysl.yml" type="button">💡 Pomysł</button><button class="gh-form" data-form="3-schemat.yml" type="button">🏠 Wyślij schemat</button><button class="gh-form" data-form="4-wtyczka.yml" type="button">🧩 Wtyczka</button></div>
+        <div class="row"><button class="gh-form" data-form="1-blad.yml" type="button">Zgłoś błąd</button><button class="gh-form" data-form="2-pomysl.yml" type="button">Pomysł</button><button class="gh-form" data-form="3-schemat.yml" type="button">Wyślij schemat</button><button class="gh-form" data-form="4-wtyczka.yml" type="button">Wtyczka</button></div>
         <div class="row"><button id="btn-gh-issues" type="button">Zobacz wszystkie zgłoszenia</button><button id="btn-bridge-files" type="button">Pokaż dziennik i schematy</button></div>
       </div></div>
       <div class="group"><h3 class="group-title">Strona Craftmate</h3>
       <div class="group-body">
-        <p class="muted hint">Pobieranie (main, jasdeverp), droga do 4.0, regulamin i polityka prywatności.</p>
+        <p class="muted hint">Pobieranie (stabilna i nightly), droga do 4.0, regulamin i polityka prywatności.</p>
         <div class="row"><button type="button" data-url="https://piotrekkulik2014-byte.github.io/craftmate/">Otwórz stronę</button></div>
       </div></div>
       <div class="group"><h3 class="group-title">Prywatność</h3>
