@@ -508,7 +508,11 @@ const T = [
   ['Pobieranie zwykłymi plikami, starsze wersje na GitHubie', 'Downloads as plain files, older versions on GitHub', 'Downloads als normale Dateien, ältere Versionen auf GitHub', 'Descargas como archivos normales, versiones anteriores en GitHub'],
   ['Regulamin i polityka prywatności w aplikacji', 'Terms of use and privacy policy in the app', 'Nutzungsbedingungen und Datenschutzerklärung in der App', 'Términos de uso y política de privacidad en la app'],
   ['Sprawdzanie tłumaczeń przy każdym wydaniu', 'Translation check with every release', 'Übersetzungsprüfung bei jeder Version', 'Revisión de traducciones en cada versión'],
-  ['Tryb prosty i tryb eksperta w ustawieniach, rój botów (eksperyment), zgłaszanie błędów za zgodą', 'Simple and expert settings modes, bot swarm (experiment), error reports with consent', 'Einfacher und Expertenmodus in den Einstellungen, Bot-Schwarm (Experiment), Fehlerberichte mit Zustimmung', 'Modo simple y modo experto en los ajustes, enjambre de bots (experimento), informes de errores con consentimiento'],
+  ['Tryb prosty i tryb eksperta w ustawieniach, zgłaszanie błędów za zgodą', 'Simple and expert mode in settings, error reports with consent', 'Einfacher und Expertenmodus in den Einstellungen, Fehlerberichte mit Zustimmung', 'Modo simple y experto en los ajustes, informes de errores con consentimiento'],
+  ['Rój: do 20 botów naraz, każdy w osobnym wątku, wchodzą na serwer po kolei', 'Swarm: up to 20 bots at once, each in its own thread, joining the server one by one', 'Schwarm: bis zu 20 Bots gleichzeitig, jeder in einem eigenen Thread, sie betreten den Server nacheinander', 'Enjambre: hasta 20 bots a la vez, cada uno en su propio hilo, entran al servidor uno tras otro'],
+  ['Limit botów zależny od pamięci Maca', 'Bot limit depends on the Mac’s memory', 'Bot-Limit hängt vom Speicher des Macs ab', 'El límite de bots depende de la memoria del Mac'],
+  ['„Dodaj tyle botów” – kilka naraz z gotowymi nickami', '“Add this many bots” – several at once with ready-made nicknames', '„So viele Bots hinzufügen“ – mehrere auf einmal mit fertigen Namen', '«Añadir tantos bots»: varios a la vez con nombres ya hechos'],
+  ['Wspólne zajmowanie drzew i rud między wątkami', 'Shared claiming of trees and ores between threads', 'Gemeinsames Belegen von Bäumen und Erzen zwischen Threads', 'Reparto de árboles y menas entre hilos'],
   ['Tryb prosty domyślnie – wszystkie ustawienia po włączeniu trybu eksperta', 'Simple mode by default – all settings after turning on expert mode', 'Standardmäßig einfacher Modus – alle Einstellungen im Expertenmodus', 'Modo simple por defecto – todos los ajustes al activar el modo experto'],
   ['Rój: lekkie boty bez AI na jedno zadanie, rzeczy zawsze do skrzyni', 'Swarm: light bots without AI for a single task, items always go to a chest', 'Schwarm: leichte Bots ohne KI für eine Aufgabe, Gegenstände immer in eine Kiste', 'Enjambre: bots ligeros sin IA para una tarea, los objetos siempre al cofre'],
   ['Kody błędów i zgłaszanie błędów (także z pomocą AI) – tylko za zgodą', 'Error codes and error reporting (also with AI help) – only with consent', 'Fehlercodes und Fehlerberichte (auch mit KI-Hilfe) – nur mit Zustimmung', 'Códigos de error e informes de errores (también con ayuda de IA) – solo con consentimiento'],
@@ -650,10 +654,15 @@ const T = [
   ['poza grą', 'not in game', 'nicht im Spiel', 'fuera del juego'],
   ['czeka', 'waiting', 'wartet', 'esperando'],
   ['nie atakuję bota z własnej drużyny', 'I don\'t attack a bot from my own team', 'ich greife keinen Bot aus meinem Team an', 'no ataco a un bot de mi propio equipo'],
+  ['Rój: do 20 botów, każdy w osobnym wątku (potrzebuje więcej pamięci; na serwerach online każdy bot musi mieć własne konto)', 'Swarm: up to 20 bots, each in its own thread (needs more memory; on online servers every bot needs its own account)', 'Schwarm: bis zu 20 Bots, jeder in einem eigenen Thread (braucht mehr Speicher; auf Online-Servern braucht jeder Bot ein eigenes Konto)', 'Enjambre: hasta 20 bots, cada uno en su propio hilo (necesita más memoria; en servidores online cada bot necesita su propia cuenta)'],
+  ['Dodaj tyle botów', 'Add this many bots', 'So viele Bots hinzufügen', 'Añadir tantos bots'],
+  ['Przerwa między wejściami (s)', 'Pause between joins (s)', 'Pause zwischen Beitritten (s)', 'Pausa entre entradas (s)'],
+  ['Najwyżej 5 botów naraz (główny + 4). Więcej da się w roju.', 'At most 5 bots at once (main + 4). The swarm allows more.', 'Höchstens 5 Bots gleichzeitig (Haupt-Bot + 4). Im Schwarm gehen mehr.', 'Como máximo 5 bots a la vez (principal + 4). En el enjambre caben más.'],
 ]
 const LANGS = { pl: 0, en: 1, de: 2, es: 3 }
 const DICT = {}; for (const row of T) DICT[row[0]] = row
 const PATTERNS = [ // teksty z liczbami
+  [/^Najwyżej (\d+) botów naraz na tym Macu \(główny \+ (\d+)\)\.$/, ['', 'At most $1 bots at once on this Mac (main + $2).', 'Höchstens $1 Bots gleichzeitig auf diesem Mac (Haupt-Bot + $2).', 'Como máximo $1 bots a la vez en este Mac (principal + $2).']],
   [/^wersja z GitHuba · aplikacja \(biblioteki\): (.+) · kod: (.+)$/, ['', 'version from GitHub · app (libraries): $1 · code: $2', 'Version von GitHub · App (Bibliotheken): $1 · Code: $2', 'versión de GitHub · app (bibliotecas): $1 · código: $2']],
   [/^Teraz: (\d+) chunk(?:ów|i) – serwer pozwala na (\d+)$/, ['', 'Now: $1 chunks – the server allows $2', 'Jetzt: $1 Chunks – der Server erlaubt $2', 'Ahora: $1 chunks – el servidor permite $2']],
   [/^Teraz: (\d+) chunk(?:ów|i) \(serwer pozwala na (\d+)\)$/, ['', 'Now: $1 chunks (the server allows $2)', 'Jetzt: $1 Chunks (der Server erlaubt $2)', 'Ahora: $1 chunks (el servidor permite $2)']],

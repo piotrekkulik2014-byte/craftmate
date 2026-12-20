@@ -350,3 +350,10 @@ button, input, select, textarea { font-size: inherit; }
 .team-row { display: grid; grid-template-columns: 1.4fr 1.6fr 1.1fr auto auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 .team-row input[type=text] { min-width: 0; }
 .team-row .tb-del { padding: 4px 10px; }
+
+/* 3.6.3: mignięcie podpowiedzi (np. „najwyżej 20 botów”) i wjazd nowego bota na listę drużyny */
+.flash { animation: flash 0.9s ease }
+@keyframes flash { 0%, 40% { color: var(--warn, #f0b400) } 100% { color: inherit } }
+#team-list .team-row { animation: team-in 0.25s ease-out both }
+@keyframes team-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .flash, #team-list .team-row { animation: none } }

@@ -16,9 +16,10 @@ Statusy: ✅ wydane · następna (potwierdzona) · plan (planowane – może si�
 | 3.4 | **Poprawki** (kanał jasdeverp): zgłoszone błędy – czat i polecenia, kanał aktualizacji, „Zatrzymaj”, rozłączenia po uśpieniu Maca, drzwi, drzewa, jedzenie z bloków, kopanie rud | ✅ |
 | 3.5 | **Niezawodność i drużyna**: test na prawdziwym serwerze przy każdym wydaniu (GitHub Actions), „Zgłoś problem” (paczka: dziennik + zdarzenia + stan + zdjęcie, bez adresu serwera), **kilka botów w jednej aplikacji** (razem albo osobno, takie same albo osobne ustawienia) i współpraca z botami Craftmate innych graczy | ✅ |
 | 3.6 | **Strona Craftmate na GitHubie**: pobieranie zwykłymi plikami – main (zalecane), jasdeverp (nightly), wersja deweloperska; starsze wersje na GitHubie; regulamin i prywatność | ✅ |
+| 3.6.3 | **Rój**: do 20 botów w osobnych wątkach, kolejka wejść, limit wg pamięci · strona: wyglad.css + projektant + animacja botów | ✅ |
 | 3.6.5 | **Instinct++**: mały własny model tylko do grania – douczony na dzienniku decyzji (udane próby), w ustawieniach „Pobierz dodatkowy model” (eksperymentalny); test A/B z Mindcraftem (MIT) | następna |
 | 3.7 | **Windows** (instalator .exe, te same aktualizacje, już z Instinct++), potem Linux | plan |
-| 3.8 | **Tryb prosty i ekspercki** w ustawieniach, **rój botów** (eksperyment w wersji deweloperskiej), zgłaszanie błędów i kody błędów – tylko za zgodą | plan |
+| 3.8 | **Tryb prosty i ekspercki** w ustawieniach, **rój** wszedł wcześniej, w 3.6.3 (eksperyment w wersji deweloperskiej), zgłaszanie błędów i kody błędów – tylko za zgodą | plan |
 | 3.9 | **Koniec nowości**: 3.9.0 ostatnia nowa funkcja, 3.9.1 zapomniane funkcje, potem 3.9.x tylko poprawki – aż błędy znikną | plan |
 | 4.0.0 | **Publiczna beta dla wszystkich** + **własny silnik** (fork Mineflayera, MIT, nazwa: Cubemind / Mindwalker – do wyboru): sami dodajemy nowe wersje Minecrafta (26.4+), bez czekania ~3 wersje na Mineflayera | cel |
 

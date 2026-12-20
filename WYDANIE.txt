@@ -3,10 +3,20 @@
 #   aktualizacja  → np. 2.5.2 → 2.6.0   (nowe funkcje)
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
-rodzaj: poprawka
-wersja: 3.6.2
+rodzaj: aktualizacja
+wersja: 3.6.3
 
-# Co nowego – Craftmate 3.6.2
+# Co nowego – Craftmate 3.6.3
+- Rój: Bot → Drużyna botów → „Rój”. Do 20 botów naraz, każdy dodatkowy w osobnym wątku, więc jeden nie spowalnia
+  reszty. Wchodzą na serwer po kolei (następny, gdy poprzedni już wszedł; przerwę ustawiasz). Limit zależy od pamięci
+  Maca. „Dodaj tyle botów” dodaje kilka naraz z nickami Nick_1, Nick_2… Wspólne zajmowanie drzew i rud działa
+  między wątkami, więc dwa boty nie tną tego samego drzewa. Bez włączonego roju drużyna działa jak dotąd (do 5)
+- Strona: cały wygląd w jednym pliku site/wyglad.css (kolory, czcionki, zaokrąglenia, odstępy, kolory wyspy)
+- Strona: animacja dochodzących botów na wyspie (pop, spadanie, teleport, wjazd), ustawiana w tym samym pliku
+- Projektant strony: projekt-strony/Otwórz projektanta.command – podgląd na żywo i „Zapisz” prosto do
+  wyglad.css. Działa tylko na Twoim Macu i nie trafia ani do aplikacji, ani na stronę
+
+# Wcześniej – Craftmate 3.6.2
 - Naprawione budowanie wydań (3.5.0–3.6.1 nie przeszły testów): testy budowy domu odpowiadają teraz „tak” na
   pytanie o drewno, jak prawdziwy gracz
 - „zrób kopalnię”, „dawaj drewno”, „rób swoje” to znowu polecenia, a nie odpowiedź „tak” na pytanie bota.

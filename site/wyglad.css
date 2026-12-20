@@ -1,0 +1,64 @@
+/*
+  WYGLĄD STRONY CRAFTMATE – wszystko, co da się zmienić bez grzebania w kodzie.
+  Najwygodniej przez projektanta: projekt-strony/Otwórz projektanta.command (podgląd na żywo + „Zapisz”).
+  Ręcznie też można: zmień wartość po dwukropku i odśwież stronę.
+
+  Opis w komentarzu po każdej linii mówi projektantowi, jaką kontrolkę pokazać:
+    | kolor                      – wybór koloru
+    | liczba od-do krok jednostka – suwak (np. | liczba 0-40 1 px)
+    | wybór a/b/c                – lista do wyboru
+    | czcionka                   – nazwa czcionki z Google Fonts (projektant sam ją dociągnie)
+    | tekst                      – zwykłe pole
+  Grupa zaczyna się od komentarza „== Nazwa ==”.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap'); /* czcionki – projektant przepisze tę linię sam */
+
+:root {
+  /* == Kolory == */
+  --bg: #0f1a2e; /* tło strony | kolor */
+  --bg2: #15233c; /* tło co drugiej sekcji | kolor */
+  --card: #1b2b48; /* karty i pola | kolor */
+  --line: #2a3d5e; /* ramki i linie | kolor */
+  --ink: #eef3fb; /* tekst | kolor */
+  --dim: #a9b8cf; /* tekst przygaszony | kolor */
+  --grass: #5cb85c; /* główny kolor (przyciski, akcenty) | kolor */
+  --grass-hover: #6fcb6f; /* przycisk po najechaniu | kolor */
+  --btn-ink: #08240a; /* tekst na głównym przycisku | kolor */
+  --star: #ffd97a; /* drugi akcent (linki, numery wersji) | kolor */
+  --hero-glow: #24406a; /* poświata za wyspą | kolor */
+
+  /* == Czcionki == */
+  --font-head: 'Outfit'; /* nagłówki | czcionka */
+  --font-body: 'Inter'; /* zwykły tekst | czcionka */
+  --text-size: 16px; /* wielkość tekstu | liczba 14-20 1 px */
+  --head-weight: 700; /* grubość nagłówków | wybór 500/600/700 */
+
+  /* == Kształty i odstępy == */
+  --radius: 18px; /* zaokrąglenie kart | liczba 0-32 1 px */
+  --radius-btn: 12px; /* zaokrąglenie przycisków | liczba 0-28 1 px */
+  --radius-small: 14px; /* zaokrąglenie małych pól | liczba 0-28 1 px */
+  --space: 80px; /* pionowy odstęp sekcji (największy) | liczba 32-140 4 px */
+  --max-width: 1180px; /* szerokość treści | liczba 900-1500 20 px */
+  --border: 1px; /* grubość ramek | liczba 0-4 1 px */
+
+  /* == Wyspa na górze == */
+  --blok-trawa: #62bd62; /* trawa | kolor */
+  --blok-ziemia: #8b5e3c; /* ziemia | kolor */
+  --blok-pien: #a07a4f; /* pień | kolor */
+  --blok-liscie: #3f9a4a; /* liście | kolor */
+  --blok-kamien: #a3a9b2; /* kamień | kolor */
+  --bot-koszulka: #3a7bd5; /* koszulka głównego bota | kolor */
+  --bot-skora: #f2c29b; /* twarz bota | kolor */
+  --gwiazdy: #ffd97a; /* gwiazdki w tle | kolor */
+
+  /* == Animacja dochodzących botów (rój) == */
+  --anim: 1; /* animacja: 1 włączona, 0 wyłączona | wybór 1/0 */
+  --anim-boty: 4; /* ile botów dochodzi do głównego | liczba 0-6 1 */
+  --anim-styl: pop; /* jak się pojawiają | wybór pop/spadanie/teleport/wjazd */
+  --anim-czas: 0.6s; /* jak długo trwa pojawienie się jednego | liczba 0.2-2 0.1 s */
+  --anim-odstep: 0.5s; /* przerwa między kolejnymi botami | liczba 0-2 0.1 s */
+  --anim-start: 0.8s; /* opóźnienie po wejściu na stronę | liczba 0-4 0.1 s */
+  --anim-petla: 1; /* powtarzać w kółko: 1 tak, 0 raz | wybór 1/0 */
+  --anim-pauza: 4s; /* ile boty stoją, zanim pętla ruszy od nowa | liczba 1-15 1 s */
+  --anim-koszulki: #d5533a, #8e5bd5, #d5b13a, #3ab8a0, #d53a8e, #6a8f2b; /* kolory koszulek dochodzących botów | tekst */
+}

@@ -281,6 +281,9 @@
         <p class="muted hint">Kilka botów naraz na tym samym serwerze. Główny to ten wyżej; dodatkowe wchodzą razem z nim. „Razem” – pomaga głównemu (bierze część drewna i Ci je przynosi, idzie za Tobą, gdy główny idzie). „Osobno” – robi swoje i słucha tylko poleceń ze swoim imieniem. Do wszystkich naraz: „wszyscy …”.</p>
         <div id="team-list"></div>
         <div class="row"><button type="button" id="team-add">Dodaj bota</button><span class="muted" id="team-note"></span></div>
+        <label class="switch field tg-row"><input id="team-swarm" type="checkbox"/><span></span><em class="f-name">Rój: do 20 botów, każdy w osobnym wątku (potrzebuje więcej pamięci; na serwerach online każdy bot musi mieć własne konto)</em></label>
+        <div class="row hidden" id="team-swarm-row"><input id="team-many" type="number" min="1" max="19" value="5" style="width:5em"/><button type="button" id="team-add-many">Dodaj tyle botów</button>
+          <label class="field" style="margin:0"><em class="f-name">Przerwa między wejściami (s)</em><input id="team-delay" type="number" min="2" max="60" value="5" style="width:5em"/></label></div>
         <label class="switch field tg-row"><input id="team-same" type="checkbox"/><span></span><em class="f-name">Takie same ustawienia dla wszystkich botów (wyłącz, żeby każdy miał własne AI i zachowanie)</em></label>
         <label class="field" id="team-edit-row"><em class="f-name">Ustawienia AI i zachowania dla</em><select id="team-edit"></select></label>
         <label class="switch field tg-row"><input id="team-greet" type="checkbox"/><span></span><em class="f-name">Przedstawiaj się innym botom Craftmate na serwerze (współpraca z botami innych graczy)</em></label>

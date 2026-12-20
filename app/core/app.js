@@ -25,7 +25,7 @@ function setup (env) {
   // stan drużyny jedzie razem ze stanem głównego bota (nowe zdarzenie wymagałoby nowej powłoki aplikacji)
   const sendStatus = (s) => send('status', Object.assign(s || runner.status(), { code: info(), team: team ? team.summary() : null }))
   let team = null
-  team = require('./team').createTeam({ S, main: runner, send: (ev, d) => ev === 'bots' ? sendStatus() : send(ev, d), makeRunner: (getCfg, nick) => new BotRunner(getCfg, { dataDir: env.dataDir, devMode: false, codeInfo: env.codeInfo, extra: nick }) })
+  team = require('./team').createTeam({ S, main: runner, send: (ev, d) => ev === 'bots' ? sendStatus() : send(ev, d), dataDir: env.dataDir, codeInfo: env.codeInfo, makeRunner: (getCfg, nick) => new BotRunner(getCfg, { dataDir: env.dataDir, devMode: false, codeInfo: env.codeInfo, extra: nick }) })
   const allRunners = () => team.runners()
   // numer instalacji aplikacji (craftmateShell; starsze paczki: stara nazwa klucza) – rośnie tylko, gdy aktualizacja wymaga zainstalowania aplikacji od nowa
   const shellPkg = (() => { try { return require.main.require('./shell/code').PKG } catch (e) { return {} } })()

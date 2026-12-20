@@ -4,7 +4,7 @@ module.exports = () => ({
   server: { host: '', port: 25565, version: 'auto', lan: false, viewDistance: 12 },   // host: IP albo domena; lan: szukaj otwartego świata LAN (port sam); viewDistance: 12 | 8 | 6 chunków
   bot: { username: 'Craftmate', owner: '', obeyOthers: true, auth: 'offline', aliases: [] }, // auth: offline | microsoft
   // 3.5 drużyna: dodatkowe boty [{ username, mode: 'razem'|'osobno', auth, enabled, aliases, settings: { ai, behavior } }]
-  team: { sameSettings: true, greet: false, bots: [] }, // 3.5: powitanie na czacie publicznym tylko na życzenie (na cudzych serwerach wygląda jak spam)
+  team: { sameSettings: true, greet: false, swarm: false, joinDelay: 5, bots: [] }, // 3.6.3: rój (do 20 botów w osobnych wątkach) tylko po włączeniu; // 3.5: powitanie na czacie publicznym tylko na życzenie (na cudzych serwerach wygląda jak spam)
   ai: {
     enabled: true,
     provider: 'ollama',          // ollama | openai | anthropic | claude-app (Claude w czacie przez folder-most)
@@ -59,11 +59,13 @@ module.exports.LAB = {
     // 3.5.0 (main, 20.12): plan Piotrka – 3.6 strona, 3.6.5 Instinct++, 3.7 Windows, 3.9 koniec nowości, 4.0 publiczna beta
     { v: '3.6', what: 'Strona Craftmate na GitHubie: pobieranie (main – zalecane, jasdeverp – nightly, wersja deweloperska), regulamin i prywatność', status: 'done',
       ideas: ['Pobieranie zwykłymi plikami, starsze wersje na GitHubie', 'Regulamin i polityka prywatności w aplikacji', 'Sprawdzanie tłumaczeń przy każdym wydaniu'] },
+    { v: '3.6.3', what: 'Rój: do 20 botów naraz, każdy w osobnym wątku, wchodzą na serwer po kolei', status: 'done',
+      ideas: ['Limit botów zależny od pamięci Maca', '„Dodaj tyle botów” – kilka naraz z gotowymi nickami', 'Wspólne zajmowanie drzew i rud między wątkami'] },
     { v: '3.6.5', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'next',
       ideas: ['Walka w grupie: lepsze ustawianie się i wybór celu przeciw kilku graczom', 'Test A/B z otwartym projektem AI do Minecrafta – brać to, co lepsze', 'Bot sam proponuje ulepszenia z dziennika decyzji'] },
     { v: '3.7', what: 'Wersja na Windowsa (potem Linux)', status: 'planned',
       ideas: ['Instalator .exe z tym samym wyglądem', 'Wspólne ustawienia i pamięć świata między komputerami', 'Linux (AppImage) po Windowsie'] },
-    { v: '3.8', what: 'Tryb prosty i tryb eksperta w ustawieniach, rój botów (eksperyment), zgłaszanie błędów za zgodą', status: 'planned',
+    { v: '3.8', what: 'Tryb prosty i tryb eksperta w ustawieniach, zgłaszanie błędów za zgodą', status: 'planned',
       ideas: ['Tryb prosty domyślnie – wszystkie ustawienia po włączeniu trybu eksperta', 'Rój: lekkie boty bez AI na jedno zadanie, rzeczy zawsze do skrzyni', 'Kody błędów i zgłaszanie błędów (także z pomocą AI) – tylko za zgodą'] },
     { v: '3.9', what: 'Ostatnie funkcje (3.9.0 i 3.9.1), potem już tylko naprawianie błędów przed 4.0', status: 'planned',
       ideas: ['3.9.0: ostatnia nowa funkcja', '3.9.1: zapomniane funkcje – potem koniec nowości', '3.9.x: wyłącznie poprawki, aż błędy znikną'] },
