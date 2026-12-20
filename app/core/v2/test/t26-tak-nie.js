@@ -15,7 +15,7 @@ T('nie – różne formy', () => {
     assert.strictEqual(U.yesNo(t), 'no', '„' + t + '”')
 })
 T('polecenia i rozmowa to nie odpowiedź', () => {
-  for (const t of ['stop', 'zbuduj dom', 'idź do domu', 'noob', 'takie coś', 'nieźle ci idzie', 'tak zrób to i jeszcze coś więcej tutaj', ''])
+  for (const t of ['stop', 'zbuduj dom', 'idź do domu', 'noob', 'takie coś', 'nieźle ci idzie', 'tak zrób to i jeszcze coś więcej tutaj', 'zrób kopalnię', 'dawaj drewno', 'rób swoje', ''])
     assert.strictEqual(U.yesNo(t), null, '„' + t + '”')
 })
 

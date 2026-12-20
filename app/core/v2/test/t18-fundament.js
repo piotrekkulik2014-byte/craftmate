@@ -47,7 +47,7 @@ const said = () => bot._said || [];
   await sleep(300)
   await T('„zbuduj duży dom” → dom z dębu, gotowy, sprawdzony na żywo, zapisany jako budowla', async () => {
     say('zbuduj duży dom'); 
-    const t0 = Date.now(); while (Date.now() - t0 < 150000 && c.brain.has(j => j.kind === 'build')) await sleep(200)
+    const t0 = Date.now(); while (Date.now() - t0 < 150000 && (c.brain.has(j => j.kind === 'build') || c.brain.pendingQuestion())) { if (c.brain.pendingQuestion()) say('tak'); await sleep(200) }
     const b = c.world.buildings().find(x => x.made === 'Claude')
     assert(b, 'budowla w pamięci: ' + said().slice(-3))
     assert.strictEqual(b.status, 'gotowy', 'status ' + b.status + ' | ' + said().slice(-2) + JSON.stringify(c.brain.history(3)) + JSON.stringify(c.brain.jobs().map(j => [j.label, j.status, j.progress])) + c.brain.stepText)

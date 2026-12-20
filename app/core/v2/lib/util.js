@@ -151,7 +151,7 @@ U.timeout = (p, ms, why) => {
 // 3.5 TAK / NIE: jedno miejsce dla wszystkich pytań bota (zadania „na pewno?”, pytania AI, zwrot rzeczy).
 // Wcześniej każde miejsce miało własne wyrażenie i „ok”, „jasne”, „spoko”, „tak!!”, „tak 👍”, „tak, dawaj” nie działały.
 // Zwraca 'yes' | 'no' | null. „nie ma sprawy / problemu” = tak; samo „no” (po polsku „no, tak”) = tak, „no nie” = nie.
-const YES_WORDS = '(tak|ta|jasne|pewnie|pewka|ok|okej|okey|oki|okk|dobra|dobrze|spoko|git|zgoda|potwierdzam|na pewno|dawaj|r[óo]b|zr[óo]b|mo[żz]e by[ćc]|jak najbardziej|oczywi[śs]cie|chc[ęe]|yes|yep|yeah|sure|ja|s[íi]|no|no tak|tak tak)'
+const YES_WORDS = '(tak|ta|jasne|pewnie|pewka|ok|okej|okey|oki|okk|dobra|dobrze|spoko|git|zgoda|potwierdzam|na pewno|mo[żz]e by[ćc]|jak najbardziej|oczywi[śs]cie|yes|yep|yeah|sure|ja|s[íi]|no|no tak|tak tak)'
 const NO_WORDS = '(nie|no nie|nope|nah|anuluj|jednak nie|lepiej nie|nie r[óo]b|nie trzeba|nie dzi[ęe]ki|nie chc[ęe]|odpu[śs][ćc]|zostaw|no way|nein|non)'
 const YES_RE = new RegExp('^' + YES_WORDS + '(?![\\p{L}\\d])', 'iu')
 const NO_RE = new RegExp('^' + NO_WORDS + '(?![\\p{L}\\d])', 'iu')
@@ -161,6 +161,8 @@ U.yesNo = (text) => {
   if (/^nie ma (sprawy|problemu)|^czemu nie/.test(t)) return 'yes'
   if (NO_RE.test(t)) return 'no'
   if (YES_RE.test(t)) return 'yes'
+  // 3.6.1: „rób”, „zrób”, „dawaj”, „chcę” to „tak” tylko same (albo z „to/go/śmiało”) – „zrób kopalnię” to polecenie, nie odpowiedź
+  if (/^(r[óo]b|zr[óo]b|dawaj|chc[ęe])( (to|go|[śs]mia[łl]o|tak))?$/.test(t)) return 'yes'
   return null
 }
 

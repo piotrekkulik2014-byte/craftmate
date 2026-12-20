@@ -31,7 +31,7 @@ function createCommands (ctx) {
   // odpowiedź idzie dalej do AI razem z jego ostatnim pytaniem (core.onChat)
   const YN = { test: (t) => !!U.yesNo(t), exec: (t) => U.yesNo(t) ? [t] : null } // jak wyrażenie regularne (isCommand/handle)
   on(YN, (m, text) => {
-    const yn = U.yesNo(text); if (!yn || !brain.pendingQuestion()) return false
+    const yn = U.yesNo(text); if (!yn || !(brain.pendingQuestion && brain.pendingQuestion())) return false
     const j = brain.answer(yn === 'yes', ctx._asker); if (!j) return false
     if (yn === 'yes') return 'OK, robię: ' + j.label + '.'
     return j.noSay || 'OK, nie robię tego.'

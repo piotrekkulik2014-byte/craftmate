@@ -4,9 +4,15 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.1
+wersja: 3.6.2
 
-# Co nowego – Craftmate 3.6.1
+# Co nowego – Craftmate 3.6.2
+- Naprawione budowanie wydań (3.5.0–3.6.1 nie przeszły testów): testy budowy domu odpowiadają teraz „tak” na
+  pytanie o drewno, jak prawdziwy gracz
+- „zrób kopalnię”, „dawaj drewno”, „rób swoje” to znowu polecenia, a nie odpowiedź „tak” na pytanie bota.
+  Same „zrób”, „dawaj”, „chcę” dalej znaczą „tak”
+
+# Wcześniej – Craftmate 3.6.1
 - Strona: nowe, prostsze teksty we wszystkich 4 językach (bez wyglądu jak z generatora); kanał kolegi nazywa się
   wszędzie jasdeverp
 - Automat kanału kolegi wlewa prośby jasdeverp do jego gałęzi same – wszystko poza automatami GitHuba (.github),
