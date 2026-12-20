@@ -4,9 +4,16 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: aktualizacja
-wersja: 3.5.0
+wersja: 3.6.0
 
-# Co nowego – Craftmate 3.5.0
+# Co nowego – Craftmate 3.6.0
+- Strona Craftmate: https://piotrekkulik2014-byte.github.io/craftmate/ – pobieranie zwykłymi plikami: główna wersja
+  (zalecana) i Jaś Develop (nightly); wersja deweloperska pojawi się w 3.8. Starsze wersje: mały link do GitHuba
+- Strona w 4 językach (polski, angielski, niemiecki, hiszpański); nieznany język przeglądarki → angielski
+- Regulamin i polityka prywatności – na stronie i w aplikacji (Aplikacja → Strona Craftmate)
+- Plan do 4.0: następna 3.6.5 z Instinct++, potem 3.7 Windows
+
+# Wcześniej – Craftmate 3.5.0
 Wszystko z kanału jasdeverp (wersje 3.3.1–3.5.0, autor: Jaś) trafia do głównej wersji. Dzięki, Jaś!
 - Szybciej i lżej: szukanie drogi zużywa ok. połowę mniej procesora, mniej zacięć i ok. 20–25% mniej pamięci;
   zasięg widzenia bota do wyboru; aplikacja mniejsza o ok. 15%

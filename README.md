@@ -1,5 +1,7 @@
 # Craftmate
 
+**Strona i pobieranie: https://piotrekkulik2014-byte.github.io/craftmate/** · [Regulamin](https://piotrekkulik2014-byte.github.io/craftmate/regulamin.html) · [Polityka prywatności](https://piotrekkulik2014-byte.github.io/craftmate/prywatnosc.html)
+
 Myślący bot-gracz do Minecrafta (Java, testowany na 26.1.2) jako aplikacja na Maca.
 Następca wcześniejszego projektu (mod + skrypty): ten sam mózg v2, ale zamiast moda i skryptów `.bat` jest jedna aplikacja,
 która wchodzi na dowolny serwer albo świat LAN.

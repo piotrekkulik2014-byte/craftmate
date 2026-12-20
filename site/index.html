@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Craftmate</title>
+<meta name="description" content="Craftmate – myślący bot-gracz z AI do Minecrafta w zwykłej aplikacji na Maca, nie w terminalu.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f1a2e;--bg2:#15233c;--card:#1b2b48;--ink:#eef3fb;--dim:#a9b8cf;--grass:#5cb85c;--grass2:#3f8f3f;--dirt:#8b5e3c;--star:#ffd97a;--line:#2a3d5e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0}
+a{color:var(--star)}
+.band{padding-block:clamp(36px,6vw,80px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:auto}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:12px;font:600 17px Outfit,Inter,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.main{background:var(--grass);color:#08240a}.btn.main:hover{background:#6fcb6f}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.ghost:hover{border-color:var(--star)}
+.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+:focus-visible{outline:2px solid var(--star);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:#0f1a2ee6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);max-width:none}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 21px Outfit,sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+nav .brand img{width:34px;height:34px}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{color:var(--dim);text-decoration:none;font-weight:500}nav .links a:hover{color:var(--ink)}
+nav select{font:500 15px Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 8px}
+@media(max-width:700px){nav .links{display:none}}
+</style>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><img src="icon.png" alt="">Craftmate</a>
+  <div class="links"><a href="#pobierz" data-t="nav.dl">Pobierz</a><a href="#co-umie" data-t="nav.feat">Co umie</a><a href="#plan" data-t="nav.plan">Droga do 4.0</a></div>
+  <select id="lang" aria-label="Język / Language"><option value="pl">Polski</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select>
+</div></nav>
+
+<style>
+#top{background:radial-gradient(ellipse at 70% 30%,#24406a 0%,#15233c 45%,#0f1a2e 80%);overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(38px,5.6vw,60px)}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);color:var(--dim);max-width:34em;margin:18px 0 26px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero small{display:block;color:var(--dim);margin-top:12px;font-size:14px}
+.scene{width:100%;height:auto;display:block}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.scene{max-width:520px;margin:auto}}
+</style>
+<header id="top" class="band"><div class="wrap hero">
+  <div>
+    <h1 data-t="hero.h">Bot do Minecrafta, który myśli – w zwykłej aplikacji</h1>
+    <p class="lead" data-t="hero.p">Craftmate wchodzi na Twój serwer albo świat LAN jako drugi gracz: zbiera drewno, buduje dom, walczy, gotuje i odpowiada na czacie. Bez terminala i skryptów – instalujesz, wpisujesz serwer, grasz.</p>
+    <div class="cta">
+      <a class="btn main" id="hero-dl" href="#pobierz" data-t="hero.cta">Pobierz dla Maca</a>
+      <a class="btn ghost" href="#co-umie" data-t="hero.more">Co umie bot</a>
+    </div>
+    <small id="hero-ver" data-t="hero.req">Mac z procesorem Apple (M1 lub nowszy) · Minecraft Java 26.1.2</small>
+  </div>
+  <svg class="scene" viewBox="0 0 520 440" role="img" aria-label="Bot Craftmate ścina drzewo na wyspie z bloków">
+    <defs>
+      <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc66c"/><stop offset="1" stop-color="#55b055"/></linearGradient>
+    </defs>
+    <g fill="#ffd97a"><path d="M430 52l5 16 16 5-16 5-5 16-5-16-16-5 16-5z"/><path d="M470 110l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><circle cx="70" cy="60" r="2"/><circle cx="120" cy="30" r="1.6"/><circle cx="300" cy="40" r="1.8"/><circle cx="380" cy="150" r="1.4"/><circle cx="40" cy="160" r="1.5"/></g>
+    <g id="isl"></g>
+    <g transform="translate(330 138)">
+      <rect x="-78" y="-62" width="212" height="40" rx="10" fill="#eef3fb"/><path d="M-20 -22l-6 12 16-12z" fill="#eef3fb"/>
+      <text x="28" y="-37" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#0f1a2e" data-t="hero.bubble">Mam 16 kłód, wracam!</text>
+    </g>
+  </svg>
+</div></header>
+
+<style>
+#pobierz{background:var(--bg2)}
+#pobierz h2,#co-umie h2,#plan h2{font-size:clamp(30px,4vw,44px);margin-bottom:10px}
+.sub{color:var(--dim);max-width:44em;margin:0 0 26px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card.rec{border:2px solid var(--grass);box-shadow:0 0 0 4px #5cb85c22}
+.card h3{font-size:24px}
+.tag{align-self:flex-start;font:600 13px Inter,sans-serif;padding:3px 10px;border-radius:999px;background:#5cb85c33;color:#9fe39f}
+.tag.n{background:#ffd97a2b;color:var(--star)}.tag.d{background:#a9b8cf26;color:var(--dim)}
+.card p{margin:0;color:var(--dim);font-size:15px}
+.card .ver{font:600 15px Inter,sans-serif;color:var(--ink)}
+.card .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:auto;padding-top:8px}
+.card .acts a.small{font-size:14px;color:var(--dim)}
+.fine{margin-top:18px;font-size:13px;color:var(--dim)}
+.fine a{color:var(--dim)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:28px;counter-reset:s;padding:0;list-style:none}
+.steps li{background:#0f1a2e;border:1px solid var(--line);border-radius:14px;padding:14px 16px;counter-increment:s;font-size:15px;color:var(--dim)}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--grass);color:#08240a;font:700 15px Outfit,sans-serif;margin-right:8px}
+.steps b{color:var(--ink)}
+</style>
+<section id="pobierz" class="band"><div class="wrap">
+  <h2 data-t="dl.h">Pobierz Craftmate</h2>
+  <p class="sub" data-t="dl.p">Wybierz kanał. Jeśli nie wiesz, który – bierz główny. Aplikacja sama się potem aktualizuje.</p>
+  <div class="dl">
+    <article class="card rec">
+      <span class="tag" data-t="dl.rec">Zalecane</span>
+      <h3 data-t="dl.main">Główny (main)</h3>
+      <p data-t="dl.main.p">Sprawdzona wersja dla każdego. Wychodzi dopiero, gdy bot przejdzie test na prawdziwym serwerze.</p>
+      <div class="ver" id="v-main">&nbsp;</div>
+      <div class="acts"><a class="btn main" id="dl-main" href="#" data-t="dl.dmg">Pobierz .dmg</a><a class="small" id="zip-main" href="#">.zip</a></div>
+    </article>
+    <article class="card">
+      <span class="tag n">Nightly</span>
+      <h3>Jaś Develop</h3>
+      <p data-t="dl.jas.p">Więcej nowości, szybciej – ale bardziej eksperymentalnie. Tu najpierw trafiają nowe funkcje do przetestowania.</p>
+      <div class="ver" id="v-jas">&nbsp;</div>
+      <div class="acts"><a class="btn ghost" id="dl-jas" href="#" data-t="dl.dmg">Pobierz .dmg</a><a class="small" id="zip-jas" href="#">.zip</a></div>
+    </article>
+    <article class="card">
+      <span class="tag d" data-t="dl.soon">Wkrótce</span>
+      <h3 data-t="dl.dev">Deweloperska</h3>
+      <p data-t="dl.dev.p">Wszystkie ustawienia odblokowane, także eksperymentalne funkcje, które jeszcze nie trafiły do głównej wersji. Pojawi się razem z trybem prostym i eksperckim (3.8).</p>
+      <div class="ver">&nbsp;</div>
+      <div class="acts"><a class="btn ghost" aria-disabled="true" data-t="dl.soon">Wkrótce</a></div>
+    </article>
+  </div>
+  <p class="fine"><span data-t="dl.fine">Mac z procesorem Apple (M1 lub nowszy). Windows – w wersji 3.7.</span> · <a id="older" href="#" data-t="dl.older">Wybierz inne wersje (na GitHubie)</a></p>
+  <ol class="steps">
+    <li data-t="st.1"><b>Otwórz .dmg</b> i przeciągnij Craftmate do Aplikacji.</li>
+    <li data-t="st.2"><b>Pierwsze uruchomienie:</b> jeśli macOS je zablokuje – Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”.</li>
+    <li data-t="st.3"><b>Kreator w 4 krokach:</b> Twój nick, serwer albo świat LAN, myślenie (AI) – i gotowe.</li>
+    <li data-t="st.4"><b>W grze</b> napisz do bota „pomoc”.</li>
+  </ol>
+</div></section>
+
+<style>
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px 22px}
+.f{border-top:3px solid var(--grass);padding:16px 2px 4px}
+.f h3{font-size:21px;margin-bottom:6px}
+.f p{margin:0;color:var(--dim);font-size:15px}
+</style>
+<section id="co-umie" class="band"><div class="wrap">
+  <h2 data-t="ft.h">Drugi gracz, który sam wie, co robić</h2>
+  <p class="sub" data-t="ft.p">Proste polecenia rozumie sam, a trudniejsze rzeczy przemyśli z pomocą AI – lokalnego modelu albo wybranej usługi.</p>
+  <div class="feat">
+    <div class="f"><h3 data-t="f1.h">Pracuje sam</h3><p data-t="f1.p">Zbiera drewno i kamień, buduje dom z jednego drewna, zakłada farmę, kopie, gotuje, odkłada rzeczy do skrzyni.</p></div>
+    <div class="f"><h3 data-t="f2.h">Rozmawia</h3><p data-t="f2.p">Reaguje na swoje imię, odpowiada na pytania, pyta, zanim zrobi coś ryzykownego – „tak” albo „nie” wystarczy.</p></div>
+    <div class="f"><h3 data-t="f3.h">Walczy i przetrwa</h3><p data-t="f3.p">Broni Ciebie i siebie, ucieka przed grupą, je, gdy jest głodny, wraca po rzeczy po śmierci.</p></div>
+    <div class="f"><h3 data-t="f4.h">Pamięta świat</h3><p data-t="f4.p">Domy, skrzynie, łóżka, wioski i miejsca „zapamiętaj, że tu jest kuźnia” – osobno dla każdego serwera.</p></div>
+    <div class="f"><h3 data-t="f5.h">Drużyna</h3><p data-t="f5.p">Do 5 botów z jednej aplikacji – pomagają głównemu albo robią swoje.</p></div>
+    <div class="f"><h3 data-t="f6.h">Twoje dane u Ciebie</h3><p data-t="f6.p">Wszystko działa na Twoim Macu. Klucze AI nie są zapisywane zwykłym tekstem, a aplikacja niczego nie wysyła sama.</p></div>
+  </div>
+</div></section>
+
+<style>
+#plan{background:var(--bg2)}
+.road{display:grid;gap:10px;margin-top:8px}
+.r{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.r b{font:700 20px Outfit,sans-serif;color:var(--star)}
+.r span{color:var(--ink)}
+.r em{font-style:normal;font-size:13px;color:var(--dim)}
+.r.done{opacity:.7}.r.done b{color:var(--grass)}
+.r.next{border-color:var(--grass)}
+@media(max-width:560px){.r{grid-template-columns:64px minmax(0,1fr)}.r em{grid-column:2}}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+footer a{color:var(--dim)}
+</style>
+<section id="plan" class="band"><div class="wrap">
+  <h2 data-t="pl.h">Droga do 4.0 – publicznej bety</h2>
+  <p class="sub" data-t="pl.p">Do 3.9 dochodzą nowe funkcje, potem już tylko naprawianie błędów, aż wszystko będzie działać jak trzeba.</p>
+  <div class="road" id="road"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>© 2026 Craftmate · MIT</span>
+  <a href="regulamin.html" data-t="ft.terms">Regulamin</a>
+  <a href="prywatnosc.html" data-t="ft.priv">Polityka prywatności</a>
+  <a id="gh" href="#">GitHub</a>
+  <span data-t="ft.note">Craftmate nie jest powiązany z Mojang, Microsoft ani Anthropic. Minecraft jest znakiem towarowym Mojang.</span>
+</div></footer>
+
+<script>
+{
+const REPO = 'piotrekkulik2014-byte/craftmate'
+const GH = 'https://github.com/' + REPO
+const ASSET = 'Craftmate-mac-arm64'
+const L = {
+  en: {
+    'nav.dl': 'Download', 'nav.feat': 'Features', 'nav.plan': 'Road to 4.0',
+    'hero.h': 'A Minecraft bot that thinks – in a normal app', 'hero.p': 'Craftmate joins your server or LAN world as a second player: it gathers wood, builds a house, fights, cooks and answers in chat. No terminal, no scripts – install, enter the server, play.', 'hero.cta': 'Download for Mac', 'hero.more': 'What the bot can do', 'hero.req': 'Mac with an Apple chip (M1 or newer) · Minecraft Java 26.1.2', 'hero.bubble': 'Got 16 logs, coming back!',
+    'dl.h': 'Download Craftmate', 'dl.p': 'Pick a channel. Not sure which? Take the main one. The app updates itself afterwards.', 'dl.rec': 'Recommended', 'dl.main': 'Main', 'dl.main.p': 'Tested version for everyone. It is released only after the bot passes a test on a real server.', 'dl.dmg': 'Download .dmg', 'dl.jas.p': 'More new things, sooner – but more experimental. New features land here first for testing.', 'dl.soon': 'Coming soon', 'dl.dev': 'Developer', 'dl.dev.p': 'All settings unlocked, including experimental features that are not in the main version yet. Arrives with simple and expert mode (3.8).', 'dl.fine': 'Mac with an Apple chip (M1 or newer). Windows – in version 3.7.', 'dl.older': 'Choose other versions (on GitHub)',
+    'st.1': '<b>Open the .dmg</b> and drag Craftmate to Applications.', 'st.2': '<b>First launch:</b> if macOS blocks it – System Settings → Privacy & Security → “Open Anyway”.', 'st.3': '<b>4-step setup:</b> your nickname, server or LAN world, thinking (AI) – done.', 'st.4': '<b>In the game</b> write “help” to the bot.',
+    'ft.h': 'A second player who knows what to do', 'ft.p': 'It understands simple commands by itself and thinks through harder things with AI – a local model or a service you choose.', 'f1.h': 'Works on its own', 'f1.p': 'Gathers wood and stone, builds a house from one wood type, starts a farm, digs, cooks, puts things in a chest.', 'f2.h': 'Talks', 'f2.p': 'Reacts to its name, answers questions, asks before doing anything risky – “yes” or “no” is enough.', 'f3.h': 'Fights and survives', 'f3.p': 'Defends you and itself, flees from groups, eats when hungry, returns for its items after dying.', 'f4.h': 'Remembers the world', 'f4.p': 'Houses, chests, beds, villages and places like “remember, the forge is here” – separately for every server.', 'f5.h': 'Team', 'f5.p': 'Up to 5 bots from one app – they help the main one or do their own thing.', 'f6.h': 'Your data stays with you', 'f6.p': 'Everything runs on your Mac. AI keys are never stored as plain text, and the app sends nothing on its own.',
+    'pl.h': 'Road to 4.0 – the public beta', 'pl.p': 'New features keep coming until 3.9, then only bug fixing until everything works as it should.', 'ft.terms': 'Terms of use', 'ft.priv': 'Privacy policy', 'ft.note': 'Craftmate is not affiliated with Mojang, Microsoft or Anthropic. Minecraft is a trademark of Mojang.',
+    v: 'Version', none: 'no release yet', done: 'released', next: 'next', plan: 'planned'
+  },
+  de: {
+    'nav.dl': 'Download', 'nav.feat': 'Funktionen', 'nav.plan': 'Weg zu 4.0',
+    'hero.h': 'Ein Minecraft-Bot, der denkt – in einer normalen App', 'hero.p': 'Craftmate betritt deinen Server oder deine LAN-Welt als zweiter Spieler: sammelt Holz, baut ein Haus, kämpft, kocht und antwortet im Chat. Ohne Terminal und Skripte – installieren, Server eintragen, spielen.', 'hero.cta': 'Für Mac herunterladen', 'hero.more': 'Was der Bot kann', 'hero.req': 'Mac mit Apple-Chip (M1 oder neuer) · Minecraft Java 26.1.2', 'hero.bubble': '16 Stämme, ich komme!',
+    'dl.h': 'Craftmate herunterladen', 'dl.p': 'Wähle einen Kanal. Unsicher? Nimm den Hauptkanal. Die App aktualisiert sich danach selbst.', 'dl.rec': 'Empfohlen', 'dl.main': 'Hauptversion (main)', 'dl.main.p': 'Geprüfte Version für alle. Erscheint erst, wenn der Bot einen Test auf einem echten Server besteht.', 'dl.dmg': '.dmg herunterladen', 'dl.jas.p': 'Mehr Neues, früher – aber experimenteller. Neue Funktionen landen hier zuerst zum Testen.', 'dl.soon': 'Bald', 'dl.dev': 'Entwickler', 'dl.dev.p': 'Alle Einstellungen freigeschaltet, auch experimentelle Funktionen, die noch nicht in der Hauptversion sind. Kommt mit dem einfachen und Expertenmodus (3.8).', 'dl.fine': 'Mac mit Apple-Chip (M1 oder neuer). Windows – in Version 3.7.', 'dl.older': 'Andere Versionen wählen (auf GitHub)',
+    'st.1': '<b>Öffne die .dmg</b> und ziehe Craftmate in Programme.', 'st.2': '<b>Erster Start:</b> wenn macOS blockiert – Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“.', 'st.3': '<b>Einrichtung in 4 Schritten:</b> dein Name, Server oder LAN-Welt, Denken (KI) – fertig.', 'st.4': '<b>Im Spiel</b> schreib dem Bot „help“.',
+    'ft.h': 'Ein zweiter Spieler, der weiß, was zu tun ist', 'ft.p': 'Einfache Befehle versteht er selbst, Schwierigeres durchdenkt er mit KI – einem lokalen Modell oder einem Dienst deiner Wahl.', 'f1.h': 'Arbeitet selbstständig', 'f1.p': 'Sammelt Holz und Stein, baut ein Haus aus einer Holzart, legt eine Farm an, gräbt, kocht, räumt in Kisten.', 'f2.h': 'Spricht', 'f2.p': 'Reagiert auf seinen Namen, beantwortet Fragen, fragt vor Riskantem nach – „ja“ oder „nein“ reicht.', 'f3.h': 'Kämpft und überlebt', 'f3.p': 'Verteidigt dich und sich, flieht vor Gruppen, isst bei Hunger, holt nach dem Tod seine Sachen.', 'f4.h': 'Merkt sich die Welt', 'f4.p': 'Häuser, Kisten, Betten, Dörfer und Orte – getrennt für jeden Server.', 'f5.h': 'Team', 'f5.p': 'Bis zu 5 Bots aus einer App – sie helfen dem Hauptbot oder machen ihr Ding.', 'f6.h': 'Deine Daten bleiben bei dir', 'f6.p': 'Alles läuft auf deinem Mac. KI-Schlüssel werden nie als Klartext gespeichert, und die App sendet nichts von selbst.',
+    'pl.h': 'Weg zu 4.0 – der öffentlichen Beta', 'pl.p': 'Bis 3.9 kommen neue Funktionen, danach nur noch Fehlerbehebung, bis alles richtig läuft.', 'ft.terms': 'Nutzungsbedingungen', 'ft.priv': 'Datenschutz', 'ft.note': 'Craftmate ist nicht mit Mojang, Microsoft oder Anthropic verbunden. Minecraft ist eine Marke von Mojang.',
+    v: 'Version', none: 'noch keine Version', done: 'erschienen', next: 'als Nächstes', plan: 'geplant'
+  },
+  es: {
+    'nav.dl': 'Descargar', 'nav.feat': 'Funciones', 'nav.plan': 'Camino a 4.0',
+    'hero.h': 'Un bot de Minecraft que piensa – en una app normal', 'hero.p': 'Craftmate entra en tu servidor o mundo LAN como un segundo jugador: recoge madera, construye una casa, lucha, cocina y responde en el chat. Sin terminal ni scripts – instalas, escribes el servidor y juegas.', 'hero.cta': 'Descargar para Mac', 'hero.more': 'Qué sabe hacer', 'hero.req': 'Mac con chip de Apple (M1 o posterior) · Minecraft Java 26.1.2', 'hero.bubble': '¡16 troncos, ya vuelvo!',
+    'dl.h': 'Descargar Craftmate', 'dl.p': 'Elige un canal. ¿No sabes cuál? Toma el principal. Después la app se actualiza sola.', 'dl.rec': 'Recomendado', 'dl.main': 'Principal (main)', 'dl.main.p': 'Versión probada para todos. Sale solo cuando el bot supera una prueba en un servidor real.', 'dl.dmg': 'Descargar .dmg', 'dl.jas.p': 'Más novedades, antes – pero más experimental. Las funciones nuevas llegan aquí primero para probarlas.', 'dl.soon': 'Pronto', 'dl.dev': 'Desarrollo', 'dl.dev.p': 'Todos los ajustes desbloqueados, también funciones experimentales que aún no están en la versión principal. Llegará con el modo simple y experto (3.8).', 'dl.fine': 'Mac con chip de Apple (M1 o posterior). Windows – en la versión 3.7.', 'dl.older': 'Elegir otras versiones (en GitHub)',
+    'st.1': '<b>Abre el .dmg</b> y arrastra Craftmate a Aplicaciones.', 'st.2': '<b>Primer inicio:</b> si macOS lo bloquea – Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».', 'st.3': '<b>Asistente de 4 pasos:</b> tu nombre, servidor o mundo LAN, pensamiento (IA) – listo.', 'st.4': '<b>En el juego</b> escribe al bot «help».',
+    'ft.h': 'Un segundo jugador que sabe qué hacer', 'ft.p': 'Entiende solo las órdenes simples y piensa las difíciles con IA – un modelo local o un servicio que elijas.', 'f1.h': 'Trabaja solo', 'f1.p': 'Recoge madera y piedra, construye una casa de un solo tipo de madera, monta una granja, cava, cocina, guarda en cofres.', 'f2.h': 'Habla', 'f2.p': 'Reacciona a su nombre, responde preguntas, pregunta antes de algo arriesgado – basta con «sí» o «no».', 'f3.h': 'Lucha y sobrevive', 'f3.p': 'Te defiende y se defiende, huye de grupos, come cuando tiene hambre, vuelve a por sus cosas al morir.', 'f4.h': 'Recuerda el mundo', 'f4.p': 'Casas, cofres, camas, aldeas y lugares – por separado para cada servidor.', 'f5.h': 'Equipo', 'f5.p': 'Hasta 5 bots desde una app – ayudan al principal o van a lo suyo.', 'f6.h': 'Tus datos se quedan contigo', 'f6.p': 'Todo funciona en tu Mac. Las claves de IA nunca se guardan como texto plano y la app no envía nada por su cuenta.',
+    'pl.h': 'Camino a 4.0 – la beta pública', 'pl.p': 'Hasta la 3.9 llegan funciones nuevas; después, solo corrección de errores hasta que todo funcione bien.', 'ft.terms': 'Términos de uso', 'ft.priv': 'Privacidad', 'ft.note': 'Craftmate no está afiliado a Mojang, Microsoft ni Anthropic. Minecraft es una marca de Mojang.',
+    v: 'Versión', none: 'aún sin versión', done: 'publicada', next: 'siguiente', plan: 'planeada'
+  }
+}
+const PLX = { v: 'Wersja', none: 'jeszcze brak wydania', done: 'wydane', next: 'następna', plan: 'plan' }
+const ROAD = [
+  ['3.5', 'done', { pl: 'Szybciej i lżej, drużyna botów, niezawodność, „tak/nie” w każdej formie', en: 'Faster and lighter, bot team, reliability, “yes/no” in any form', de: 'Schneller und leichter, Bot-Team, Zuverlässigkeit, „ja/nein“ in jeder Form', es: 'Más rápido y ligero, equipo de bots, fiabilidad, «sí/no» de cualquier forma' }],
+  ['3.6', 'done', { pl: 'Ta strona: pobieranie, kanały, regulamin i prywatność', en: 'This website: downloads, channels, terms and privacy', de: 'Diese Website: Downloads, Kanäle, Bedingungen und Datenschutz', es: 'Esta web: descargas, canales, términos y privacidad' }],
+  ['3.6.5', 'next', { pl: 'Instinct++ – własny mały model AI tylko do grania', en: 'Instinct++ – our own small AI model just for playing', de: 'Instinct++ – eigenes kleines KI-Modell nur zum Spielen', es: 'Instinct++ – modelo de IA propio y pequeño solo para jugar' }],
+  ['3.7', 'plan', { pl: 'Windows (z Instinct++), potem Linux', en: 'Windows (with Instinct++), then Linux', de: 'Windows (mit Instinct++), danach Linux', es: 'Windows (con Instinct++), después Linux' }],
+  ['3.8', 'plan', { pl: 'Tryb prosty i ekspercki, rój botów (eksperyment), zgłaszanie błędów za zgodą', en: 'Simple and expert mode, bot swarm (experiment), error reports with consent', de: 'Einfacher und Expertenmodus, Bot-Schwarm (Experiment), Fehlerberichte mit Zustimmung', es: 'Modo simple y experto, enjambre de bots (experimento), informes de errores con consentimiento' }],
+  ['3.9', 'plan', { pl: 'Ostatnie funkcje, potem tylko poprawki', en: 'Last features, then only fixes', de: 'Letzte Funktionen, danach nur Korrekturen', es: 'Últimas funciones, después solo correcciones' }],
+  ['4.0', 'plan', { pl: 'Publiczna beta dla wszystkich', en: 'Public beta for everyone', de: 'Öffentliche Beta für alle', es: 'Beta pública para todos' }]
+]
+const $ = (id) => document.getElementById(id)
+const ORIG = new Map()
+document.querySelectorAll('[data-t]').forEach(el => ORIG.set(el, el.innerHTML))
+let lang = 'pl'
+let rel = { main: null, jas: null }
+const W = (k) => lang === 'pl' ? PLX[k] : L[lang][k]
+function apply () {
+  document.documentElement.lang = lang
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = lang === 'pl' ? ORIG.get(el) : (L[lang][el.dataset.t] ?? L.en[el.dataset.t] ?? ORIG.get(el)) })
+  $('road').innerHTML = ROAD.map(([v, st, t]) => `<div class="r ${st}"><b>${v}</b><span>${t[lang] || t.en}</span><em>${W(st)}</em></div>`).join('')
+  for (const k of ['main', 'jas']) $('v-' + k).textContent = rel[k] ? W('v') + ' ' + rel[k] : (rel.loaded ? W('none') : '\u00a0')
+}
+// język: zapisany wybór → język przeglądarki → angielski (gdy nie mamy tego języka)
+let saved = null; try { saved = localStorage.getItem('cm-lang') } catch (e) {}
+const nav = (navigator.language || 'en').slice(0, 2).toLowerCase()
+lang = saved || (['pl', 'en', 'de', 'es'].includes(nav) ? nav : 'en')
+$('lang').value = lang
+$('lang').onchange = () => { lang = $('lang').value; try { localStorage.setItem('cm-lang', lang) } catch (e) {} apply() }
+// linki do plików: main = najnowsze wydanie, Jaś Develop = stały adres kanału
+const mainUrl = (ext) => `${GH}/releases/latest/download/${ASSET}.${ext}`
+const jasUrl = (ext) => `${GH}/releases/download/kanal-jasdeverp/${ASSET}.${ext}`
+$('dl-main').href = mainUrl('dmg'); $('zip-main').href = mainUrl('zip'); $('hero-dl').href = mainUrl('dmg')
+$('dl-jas').href = jasUrl('dmg'); $('zip-jas').href = jasUrl('zip')
+$('older').href = GH + '/releases'; $('gh').href = GH
+apply()
+// numery wersji z GitHuba (bez tego strona też działa – linki są stałe)
+fetch(`https://api.github.com/repos/${REPO}/releases?per_page=40`).then(r => r.ok ? r.json() : []).then(list => {
+  const m = list.find(x => /^v\d/.test(x.tag_name) && !x.prerelease && !x.draft)
+  const j = list.find(x => /^jasdeverp-v\d/.test(x.tag_name))
+  rel = { main: m ? m.tag_name.replace(/^v/, '') : null, jas: j ? j.tag_name.replace(/^jasdeverp-v/, '') : null, loaded: true }
+  apply()
+}).catch(() => {})
+// wyspa z bloków na obrazku (rzut izometryczny)
+const iso = (x, y, z) => [260 + (x - y) * 34, 250 + (x + y) * 19.6 - z * 39]
+const face = (pts, fill) => `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${fill}"/>`
+function block (x, y, z, kind) {
+  const c = { grass: ['#62bd62', '#4a9a4a', '#3c7f3c', '#8b5e3c', '#6c4630'], log: ['#a07a4f', '#6b4a2c', '#57391f'], leaf: ['#3f9a4a', '#2f7d3a', '#276a31'], stone: ['#a3a9b2', '#878d96', '#6f747c'] }[kind]
+  const t = [iso(x, y, z + 1), iso(x + 1, y, z + 1), iso(x + 1, y + 1, z + 1), iso(x, y + 1, z + 1)]
+  const l = [iso(x, y + 1, z + 1), iso(x + 1, y + 1, z + 1), iso(x + 1, y + 1, z), iso(x, y + 1, z)]
+  const r = [iso(x + 1, y, z + 1), iso(x + 1, y + 1, z + 1), iso(x + 1, y + 1, z), iso(x + 1, y, z)]
+  let s = face(t, c[0]) + face(l, kind === 'grass' ? c[3] : c[1]) + face(r, kind === 'grass' ? c[4] : c[2])
+  if (kind === 'grass') { const lt = [iso(x, y + 1, z + 1), iso(x + 1, y + 1, z + 1), iso(x + 1, y + 1, z + 0.78), iso(x, y + 1, z + 0.78)]; const rt = [iso(x + 1, y, z + 1), iso(x + 1, y + 1, z + 1), iso(x + 1, y + 1, z + 0.78), iso(x + 1, y, z + 0.78)]; s += face(lt, c[1]) + face(rt, c[2]) }
+  return s
+}
+const B = []
+for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) if (Math.abs(x) + Math.abs(y) < 4) B.push([x, y, 0, (x === 2 && y === -1) || (x === -2 && y === 1) ? 'stone' : 'grass'])
+for (const z of [1, 2, 3]) B.push([-1, -1, z, 'log'])
+for (const [x, y] of [[-2, -1], [0, -1], [-1, -2], [-1, 0], [-2, -2], [0, 0], [-2, 0], [0, -2]]) B.push([x, y, 4, 'leaf'])
+B.push([-1, -1, 4, 'leaf'], [-1, -1, 5, 'leaf'])
+B.push([1, 1, 1, 'log'])
+B.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]) || a[2] - b[2])
+let svg = B.map(b => block(...b)).join('')
+// bot: prosta postać z bloków obok drzewa
+const [bx, by] = iso(0.6, 0.2, 1)
+svg += `<g transform="translate(${bx - 14} ${by - 78})"><rect x="4" y="0" width="22" height="22" rx="3" fill="#f2c29b"/><rect x="4" y="0" width="22" height="7" rx="2" fill="#5a3b25"/><rect x="9" y="11" width="4" height="4" fill="#1b2a44"/><rect x="18" y="11" width="4" height="4" fill="#1b2a44"/><rect x="2" y="23" width="26" height="28" rx="3" fill="#3a7bd5"/><rect x="-6" y="24" width="8" height="24" rx="3" fill="#3a7bd5"/><rect x="28" y="24" width="8" height="24" rx="3" fill="#3a7bd5"/><rect x="5" y="51" width="9" height="24" rx="2" fill="#2b3f66"/><rect x="16" y="51" width="9" height="24" rx="2" fill="#2b3f66"/><path d="M36 30l12-14 5 4-12 14z" fill="#8b8f96"/><rect x="33" y="30" width="5" height="16" rx="2" fill="#7a5532" transform="rotate(-40 35 38)"/></g>`
+$('isl').innerHTML = svg
+}
+</script>
+</body>
+</html>

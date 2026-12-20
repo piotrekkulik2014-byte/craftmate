@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polityka prywatności – Craftmate</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f1a2e;color:#eef3fb;font:16px/1.65 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:28px max(5vw,16px) 64px}
+a{color:#ffd97a}
+h1,h2{font-family:Outfit,Inter,sans-serif;line-height:1.1}
+h1{font-size:clamp(32px,5vw,44px);margin:18px 0 6px}
+h2{font-size:22px;margin:30px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top a{text-decoration:none;font-weight:600}
+.date{color:#a9b8cf;font-size:14px}
+li{margin:4px 0}
+[data-l]{display:none}
+html[lang=pl] [data-l=pl],html:not([lang=pl]) [data-l=en]{display:block}
+button{font:600 14px Inter,sans-serif;background:#1b2b48;color:#eef3fb;border:1px solid #2a3d5e;border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}
+</style>
+</head>
+<body><main>
+<div class="top"><a href="index.html">← Craftmate</a><button id="sw">PL / EN</button></div>
+
+<div data-l="pl">
+<h1>Polityka prywatności</h1>
+<p class="date">Obowiązuje od 20 grudnia 2026 (Craftmate 3.6)</p>
+<p>Craftmate to aplikacja, która działa na Twoim komputerze. Nie mamy żadnego serwera, który zbierałby dane o Tobie, i aplikacja niczego nie wysyła do nas sama.</p>
+<h2>Co zostaje na Twoim komputerze</h2>
+<ul>
+<li>Ustawienia aplikacji, pamięć świata bota (budowle, skrzynie, miejsca), dzienniki i zdjęcia z gry – w folderach Craftmate na Twoim Macu.</li>
+<li>Klucze do usług AI – zaszyfrowane przez system (nigdy zwykłym tekstem na dysku).</li>
+</ul>
+<h2>Z kim łączy się aplikacja</h2>
+<ul>
+<li><b>Serwer Minecrafta</b>, który sam wpiszesz – jak zwykły gracz.</li>
+<li><b>Microsoft</b> – tylko jeśli wybierzesz konto bota „Microsoft” (logowanie do Minecrafta).</li>
+<li><b>Wybrana usługa AI</b> (np. OpenAI albo Anthropic) – tylko jeśli ją ustawisz. Wtedy do tej usługi trafia to, nad czym bot myśli: wiadomości z czatu do bota, opis sytuacji w grze i stan bota. Każda usługa ma własną politykę prywatności. Lokalny model (Ollama) działa na Twoim komputerze i nic nie wysyła.</li>
+<li><b>GitHub</b> – sprawdzanie i pobieranie aktualizacji Craftmate.</li>
+</ul>
+<h2>„Zgłoś problem”</h2>
+<p>Przycisk tworzy paczkę (dziennik, zdarzenia, stan bota, zdjęcie z gry) na Twoim komputerze. Adres serwera i klucze są z niej wycinane. Nic nie jest wysyłane – to Ty decydujesz, czy dołączysz paczkę do zgłoszenia na GitHubie.</p>
+<h2>W przyszłości: udostępnianie danych o błędach</h2>
+<p>Planujemy opcję „Udostępniaj dane, żeby ulepszać program”. Będzie domyślnie wyłączona, działać tylko za Twoją zgodą i mieć tu dokładny opis, co i dokąd trafia, zanim się pojawi.</p>
+<h2>Ta strona</h2>
+<p>Strona działa na GitHub Pages. Nie używa ciasteczek ani analityki. Zapamiętuje tylko wybrany język w Twojej przeglądarce. Numer najnowszej wersji pobiera z GitHuba; GitHub widzi wtedy, jak każdą stronę, Twój adres IP.</p>
+<h2>Dzieci</h2>
+<p>Jeśli masz mniej niż 16 lat, ustaw aplikację razem z rodzicem – szczególnie konto Microsoft i usługi AI.</p>
+<h2>Kontakt</h2>
+<p>Pytania: <a href="https://github.com/piotrekkulik2014-byte/craftmate/issues">zgłoszenia na GitHubie</a>.</p>
+</div>
+<div data-l="en">
+<h1>Privacy policy</h1>
+<p class="date">Effective 20 December 2026 (Craftmate 3.6)</p>
+<p>Craftmate is an app that runs on your computer. We have no server that collects data about you, and the app sends nothing to us on its own.</p>
+<h2>What stays on your computer</h2>
+<ul>
+<li>App settings, the bot's world memory (buildings, chests, places), logs and in-game pictures – in Craftmate folders on your Mac.</li>
+<li>Keys for AI services – encrypted by the system (never stored as plain text).</li>
+</ul>
+<h2>Who the app connects to</h2>
+<ul>
+<li><b>The Minecraft server</b> you enter – like a normal player.</li>
+<li><b>Microsoft</b> – only if you choose the “Microsoft” bot account (Minecraft sign-in).</li>
+<li><b>The AI service you choose</b> (e.g. OpenAI or Anthropic) – only if you set it up. It then receives what the bot is thinking about: chat messages to the bot, a description of the in-game situation and the bot's state. Each service has its own privacy policy. A local model (Ollama) runs on your computer and sends nothing.</li>
+<li><b>GitHub</b> – checking for and downloading Craftmate updates.</li>
+</ul>
+<h2>“Report a problem”</h2>
+<p>The button creates a package (log, events, bot state, a game picture) on your computer, with the server address and keys removed. Nothing is sent – you decide whether to attach it to a GitHub issue.</p>
+<h2>In the future: sharing error data</h2>
+<p>We plan a “Share data to improve the app” option. It will be off by default, work only with your consent, and be described here in detail – what goes where – before it appears.</p>
+<h2>This website</h2>
+<p>The site runs on GitHub Pages. It uses no cookies or analytics. It only remembers your chosen language in your browser. It loads the latest version number from GitHub, which, like any website, sees your IP address.</p>
+<h2>Children</h2>
+<p>If you are under 16, set up the app together with a parent – especially the Microsoft account and AI services.</p>
+<h2>Contact</h2>
+<p>Questions: <a href="https://github.com/piotrekkulik2014-byte/craftmate/issues">GitHub issues</a>.</p>
+</div>
+</main>
+<script>
+{
+let l = 'pl'; try { l = localStorage.getItem('cm-lang') || ((navigator.language || '').startsWith('pl') ? 'pl' : 'en') } catch (e) {}
+const set = (x) => { document.documentElement.lang = x === 'pl' ? 'pl' : 'en' }
+set(l)
+document.getElementById('sw').onclick = () => { l = document.documentElement.lang === 'pl' ? 'en' : 'pl'; try { localStorage.setItem('cm-lang', l) } catch (e) {} set(l) }
+}
+</script>
+</body>
+</html>

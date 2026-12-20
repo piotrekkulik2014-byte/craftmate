@@ -57,9 +57,9 @@ module.exports.LAB = {
     { v: '3.5', what: 'Niezawodność i drużyna: test na prawdziwym serwerze przy każdym wydaniu, „Zgłoś problem” z paczką, kilka botów w jednej aplikacji i współpraca z botami innych graczy', status: 'done',
       ideas: ['Ucieczka z pułapek (zamknięcie w ziemi, woda przy nogach) – test w CI', 'Mniej rozłączeń: powód rozłączenia w zgłoszeniu i automatyczna naprawa znanych przyczyn', 'Status zawsze zgodny z tym, co bot naprawdę robi', 'Sprzątanie po budowie usuwa wszystkie bloki robocze'] },
     // 3.5.0 (main, 20.12): plan Piotrka – 3.6 strona, 3.6.5 Instinct++, 3.7 Windows, 3.9 koniec nowości, 4.0 publiczna beta
-    { v: '3.6', what: 'Strona Craftmate na GitHubie: pobieranie (main – zalecane, Jaś Develop – nightly, wersja deweloperska), regulamin i prywatność', status: 'next',
+    { v: '3.6', what: 'Strona Craftmate na GitHubie: pobieranie (main – zalecane, Jaś Develop – nightly, wersja deweloperska), regulamin i prywatność', status: 'done',
       ideas: ['Pobieranie zwykłymi plikami, starsze wersje na GitHubie', 'Regulamin i polityka prywatności w aplikacji', 'Sprawdzanie tłumaczeń przy każdym wydaniu'] },
-    { v: '3.6.5', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'planned',
+    { v: '3.6.5', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'next',
       ideas: ['Walka w grupie: lepsze ustawianie się i wybór celu przeciw kilku graczom', 'Test A/B z otwartym projektem AI do Minecrafta – brać to, co lepsze', 'Bot sam proponuje ulepszenia z dziennika decyzji'] },
     { v: '3.7', what: 'Wersja na Windowsa (potem Linux)', status: 'planned',
       ideas: ['Instalator .exe z tym samym wyglądem', 'Wspólne ustawienia i pamięć świata między komputerami', 'Linux (AppImage) po Windowsie'] },
