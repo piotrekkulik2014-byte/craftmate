@@ -3,12 +3,18 @@
 #   aktualizacja  → np. 2.5.2 → 2.6.0   (nowe funkcje)
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
-rodzaj: aktualizacja
-wersja: 3.6.0
+rodzaj: poprawka
+wersja: 3.6.1
 
-# Co nowego – Craftmate 3.6.0
+# Co nowego – Craftmate 3.6.1
+- Strona: nowe, prostsze teksty we wszystkich 4 językach (bez wyglądu jak z generatora); kanał kolegi nazywa się
+  wszędzie jasdeverp
+- Automat kanału kolegi wlewa prośby jasdeverp do jego gałęzi same – wszystko poza automatami GitHuba (.github),
+  wyglądem strony (site/), licencją i app/update-repo.json. Prośby do main dalej czekają na Piotrka
+
+# Wcześniej – Craftmate 3.6.0
 - Strona Craftmate: https://piotrekkulik2014-byte.github.io/craftmate/ – pobieranie zwykłymi plikami: główna wersja
-  (zalecana) i Jaś Develop (nightly); wersja deweloperska pojawi się w 3.8. Starsze wersje: mały link do GitHuba
+  (zalecana) i jasdeverp (nightly); wersja deweloperska pojawi się w 3.8. Starsze wersje: mały link do GitHuba
 - Strona w 4 językach (polski, angielski, niemiecki, hiszpański); nieznany język przeglądarki → angielski
 - Regulamin i polityka prywatności – na stronie i w aplikacji (Aplikacja → Strona Craftmate)
 - Plan do 4.0: następna 3.6.5 z Instinct++, potem 3.7 Windows

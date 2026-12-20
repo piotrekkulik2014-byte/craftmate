@@ -3,8 +3,9 @@ name: Kanał kolegi – automat
 # jego kanału. Ten automat co 10 minut przegląda otwarte prośby i sam je wlewa + uruchamia wydanie „<kanał>-v1.x”,
 # ale tylko gdy:
 #  • prośba jest od osoby z listy KOLEDZY i idzie do gałęzi o tej samej nazwie co jej login,
-#  • zmienione są tylko: app/…, WYDANIE.txt (z „kanal: <kanał>”), PLAN-3.0.md, README.md, DO-ZROBIENIA.md, package.json,
-#    package-lock.json. Zablokowane zostaje to, co steruje budowaniem i wydaniami: .github/, build/, skrypty wysyłki, LICENSE.
+#  • (3.6.1) wlewa WSZYSTKO, poza trzema rzeczami, które zostają u Piotrka:
+#    .github/ (automaty i wydania – z nich da się ruszyć main i cudze wydania), site/ (wygląd strony), LICENSE
+#    i app/update-repo.json. WYDANIE.txt musi mieć „kanal: <kanał>”. Prośby do main automat NIE wlewa.
 # Kodu kolegi automat NIE pobiera ani nie uruchamia (patrzy tylko na listę plików przez API).
 # (Zamiast pull_request_target, które GitHub domyślnie blokuje w publicznych repozytoriach – harmonogram działa bez ustawień.)
 on:
@@ -41,8 +42,8 @@ jobs:
               HEAD_REPO="$(gh api "repos/$REPO/pulls/$NR" -q .head.repo.full_name)"
               echo "→ prośba #$NR od $KTO do $BAZA ($SHA)"
               if [ "$BAZA" != "$KTO" ]; then odpisz "$NR" "$SHA" "🤖 Wysyłaj tylko do gałęzi **$KTO** (Twój kanał), nie do \`$BAZA\`."; continue; fi
-              ZLE="$(gh api "repos/$REPO/pulls/$NR/files" --paginate -q '.[].filename' | grep -vE '^(app/.+|WYDANIE\.txt|PLAN-3\.0\.md|README\.md|DO-ZROBIENIA\.md|package\.json|package-lock\.json)$' || true)$(gh api "repos/$REPO/pulls/$NR/files" --paginate -q '.[].filename' | grep -E '^app/update-repo\.json$' || true)"
-              if [ -n "$ZLE" ]; then odpisz "$NR" "$SHA" "🤖 Nie wlewam – te pliki może zmieniać tylko Piotrek: $(echo $ZLE | sed 's/ /, /g'). Cofnij w nich zmiany i wyślij jeszcze raz."; continue; fi
+              ZLE="$(gh api "repos/$REPO/pulls/$NR/files" --paginate -q '.[].filename' | grep -E '^(\.github/|site/|LICENSE$|app/update-repo\.json$)' || true)"
+              if [ -n "$ZLE" ]; then odpisz "$NR" "$SHA" "🤖 Nie wlewam – automaty (.github), wygląd strony (site/), licencję i app/update-repo.json zmienia tylko Piotrek: $(echo $ZLE | sed 's/ /, /g'). Cofnij w nich zmiany i wyślij jeszcze raz (albo poproś Piotrka)."; continue; fi
               KANAL="$(gh api "repos/$HEAD_REPO/contents/WYDANIE.txt?ref=$SHA" -q .content | base64 -d | grep -m1 -iE '^kana(l|ł):' | sed 's/.*: *//' | tr -d '\r ' | tr 'A-Z' 'a-z' || true)"
               if [ "$KANAL" != "$KTO" ]; then odpisz "$NR" "$SHA" "🤖 W WYDANIE.txt brakuje linijki \`kanal: $KTO\` (jest: \`${KANAL:-brak}\`)."; continue; fi
               gh pr merge "$NR" -R "$REPO" --merge --match-head-commit "$SHA"

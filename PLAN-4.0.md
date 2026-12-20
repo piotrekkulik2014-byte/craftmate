@@ -15,7 +15,7 @@ Statusy: ✅ wydane · następna (potwierdzona) · plan (planowane – może si�
 | 3.3 | **Optymalizacja** (szczegóły w [PLAN-3.3.md](PLAN-3.3.md)): pomiary każdego modułu, jeden wspólny tick, szybsze szukanie bloków, rzadsze skany, cele liczbowe | ✅ |
 | 3.4 | **Poprawki** (kanał jasdeverp): zgłoszone błędy – czat i polecenia, kanał aktualizacji, „Zatrzymaj”, rozłączenia po uśpieniu Maca, drzwi, drzewa, jedzenie z bloków, kopanie rud | ✅ |
 | 3.5 | **Niezawodność i drużyna**: test na prawdziwym serwerze przy każdym wydaniu (GitHub Actions), „Zgłoś problem” (paczka: dziennik + zdarzenia + stan + zdjęcie, bez adresu serwera), **kilka botów w jednej aplikacji** (razem albo osobno, takie same albo osobne ustawienia) i współpraca z botami Craftmate innych graczy | ✅ |
-| 3.6 | **Strona Craftmate na GitHubie**: pobieranie zwykłymi plikami – main (zalecane), Jaś Develop (nightly), wersja deweloperska; starsze wersje na GitHubie; regulamin i prywatność | ✅ |
+| 3.6 | **Strona Craftmate na GitHubie**: pobieranie zwykłymi plikami – main (zalecane), jasdeverp (nightly), wersja deweloperska; starsze wersje na GitHubie; regulamin i prywatność | ✅ |
 | 3.6.5 | **Instinct++**: mały własny model tylko do grania – douczony na dzienniku decyzji (udane próby), w ustawieniach „Pobierz dodatkowy model” (eksperymentalny); test A/B z Mindcraftem (MIT) | następna |
 | 3.7 | **Windows** (instalator .exe, te same aktualizacje, już z Instinct++), potem Linux | plan |
 | 3.8 | **Tryb prosty i ekspercki** w ustawieniach, **rój botów** (eksperyment w wersji deweloperskiej), zgłaszanie błędów i kody błędów – tylko za zgodą | plan |
@@ -36,7 +36,7 @@ To lista do przemyślenia. Piotrek decyduje, co wchodzi; kolejność i zakres mo
 - **3.5 Niezawodność i drużyna** (wydane): ucieczka z pułapek (zamknięcie w ziemi, dół bez sufitu, woda przy nogach) · mniej rozłączeń (powód
   w panelu i w zgłoszeniu, naprawa znanych przyczyn) · status zawsze zgodny z tym, co bot robi · sprzątanie bloków roboczych także daleko
   od bazy · kilka botów w jednej aplikacji · współpraca z botami innych graczy
-- **3.6 Strona:** pobieranie (main / Jaś Develop / deweloperska) · regulamin i prywatność · tłumaczenia sprawdzane przy każdym wydaniu
+- **3.6 Strona:** pobieranie (main / jasdeverp / deweloperska) · regulamin i prywatność · tłumaczenia sprawdzane przy każdym wydaniu
 - **3.7 Windows:** instalator .exe w tym samym wyglądzie (z Instinct++) · wspólne ustawienia i pamięć świata · potem Linux (AppImage)
 - **3.6.5 Instinct++:** walka w grupie (ustawianie się, wybór celu) · test A/B z otwartym projektem AI do Minecrafta · bot sam proponuje
   ulepszenia z dziennika decyzji
