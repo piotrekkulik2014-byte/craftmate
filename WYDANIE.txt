@@ -3,10 +3,18 @@
 #   aktualizacja  → np. 2.5.2 → 2.6.0   (nowe funkcje)
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
-rodzaj: aktualizacja
-wersja: 3.6.4
+rodzaj: poprawka
+wersja: 3.6.5
 
-# Co nowego – Craftmate 3.6.4
+# Co nowego – Craftmate 3.6.5
+- Strona po nowemu (unslop): ciepłe ciemne kolory zamiast granatu, bez poświaty i błyszczących plakietek,
+  nowe czcionki, spokojniejsze karty, kroki i plan. Na wyspie bot z wizjerem i gracz z podpisami „AI” i „Ty”,
+  a pod spodem linijka czatu z gry
+- Strona: zamiast rysunku może być prawdziwy zrzut ekranu z gry (wyglad.css → „Obrazek na górze”)
+- Aplikacja: bez emoji, gradientów i poświat, etykiety bez wielkich liter; zdrowie i jedzenie słowami
+- Instinct++ przesunięty na 3.6.6 (3.6.5 to ta poprawka)
+
+# Wcześniej – Craftmate 3.6.4
 - Regulamin i polityka prywatności są w aplikacji. Przy pierwszym uruchomieniu (i po każdej ważnej zmianie
   dokumentów) trzeba je zaakceptować, zanim bot wejdzie do gry; „Nie akceptuję” zamyka aplikację
 - Udostępnianie danych o błędach: przy pierwszym uruchomieniu i w Ustawieniach → Prywatność, wyraźnie oznaczone

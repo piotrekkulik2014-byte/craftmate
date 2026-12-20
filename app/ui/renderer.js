@@ -210,7 +210,7 @@ function renderTeamCard (t) {
   for (const b of bots) {
     const x = document.createElement('li'); x.append(document.createTextNode(b.nick + ' · '))
     part(x, b.mode === 'osobno' ? 'osobno' : 'razem'); x.append(document.createTextNode(' · ')); part(x, ST[b.state] || b.state || '—')
-    if (b.state === 'online') { x.append(document.createTextNode(` · ❤ ${b.health ?? '?'} · 🍗 ${b.food ?? '?'} · `)); part(x, b.doing || '—') } else if (b.lastKick && b.lastKick.why) { x.append(document.createTextNode(' · ')); part(x, b.lastKick.why) }
+    if (b.state === 'online') { x.append(document.createTextNode(` · zdrowie ${b.health ?? '?'} · jedzenie ${b.food ?? '?'} · `)); part(x, b.doing || '—') } else if (b.lastKick && b.lastKick.why) { x.append(document.createTextNode(' · ')); part(x, b.lastKick.why) }
     ul.append(x)
   }
   $('team-friends').textContent = fr.length ? 'Kumple (boty innych graczy): ' + fr.map(f => f.nick + (f.owner ? ' (' + f.owner + ')' : '')).join(', ') : ''
@@ -366,7 +366,7 @@ async function refreshModels (selected) {
   fillPick()
   showOllamaRecommendation('ollama-rec', r, url, refreshModels)
   if (selected != null && !$('ollamaModel').value) $('ollamaModel').value = selected
-  $('ollama-state').textContent = !r.ok ? '⚠️ ' + r.error : (r.started ? 'Ollama uruchomiona w tle · ' : 'Ollama działa · ') + (r.models.length ? 'zainstalowane modele: ' + r.models.length : 'brak pobranych modeli – wybierz albo wpisz nazwę i kliknij „Pobierz”')
+  $('ollama-state').textContent = !r.ok ? r.error : (r.started ? 'Ollama uruchomiona w tle · ' : 'Ollama działa · ') + (r.models.length ? 'zainstalowane modele: ' + r.models.length : 'brak pobranych modeli – wybierz albo wpisz nazwę i kliknij „Pobierz”')
   $('ollama-state').className = r.ok ? 'muted' : 'warn-text'
   showPullButton()
 }
@@ -510,7 +510,7 @@ function renderStatus (s) {
   $('bot-state').innerHTML = `<span class="dot ${cls}"></span>${label}`
   $('side-state').textContent = label + (s.dev ? ' · DEV' : '')
   $('bot-detail').textContent = s.state === 'online'
-    ? `❤ ${s.health}/20 · 🍗 ${s.food}/20 · ${s.pos}`
+    ? `zdrowie ${s.health}/20 · jedzenie ${s.food}/20 · ${s.pos}`
     : s.state === 'watching' ? (S && S.server.lan ? 'Dołączy, gdy otworzysz świat w sieci LAN' : `Dołączy, gdy ${S ? S.bot.owner : 'właściciel'} wejdzie na serwer`) : '—'
   // 3.5: powód ostatniego rozłączenia (i co bot z tym robi) – widać od razu, bez szukania w dzienniku
   const lk0 = s.lastKick

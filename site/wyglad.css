@@ -11,54 +11,60 @@
     | tekst                      – zwykłe pole
   Grupa zaczyna się od komentarza „== Nazwa ==”.
 */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap'); /* czcionki – projektant przepisze tę linię sam */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap'); @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap'); @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&display=swap'); /* czcionki – projektant przepisze tę linię sam */
 
 :root {
   /* == Kolory == */
-  --bg: #0f1a2e; /* tło strony | kolor */
-  --bg2: #15233c; /* tło co drugiej sekcji | kolor */
-  --card: #1b2b48; /* karty i pola | kolor */
-  --line: #2a3d5e; /* ramki i linie | kolor */
-  --ink: #eef3fb; /* tekst | kolor */
-  --dim: #a9b8cf; /* tekst przygaszony | kolor */
-  --grass: #5cb85c; /* główny kolor (przyciski, akcenty) | kolor */
-  --grass-hover: #6fcb6f; /* przycisk po najechaniu | kolor */
-  --btn-ink: #08240a; /* tekst na głównym przycisku | kolor */
-  --star: #ffd97a; /* drugi akcent (linki, numery wersji) | kolor */
-  --hero-glow: #24406a; /* poświata za wyspą | kolor */
+  --bg: #141311; /* tło strony | kolor */
+  --bg2: #1a1816; /* tło co drugiej sekcji | kolor */
+  --card: #23211e; /* karty i pola | kolor */
+  --line: #322f2a; /* ramki i linie | kolor */
+  --ink: #efe9de; /* tekst | kolor */
+  --dim: #aaa398; /* tekst przygaszony | kolor */
+  --grass: #7cc05a; /* główny kolor (przyciski, akcenty) | kolor */
+  --grass-hover: #8fce6c; /* przycisk po najechaniu | kolor */
+  --btn-ink: #13230c; /* tekst na głównym przycisku | kolor */
+  --star: #d9c9a3; /* linki i obwódka po kliknięciu Tab | kolor */
 
   /* == Czcionki == */
-  --font-head: 'Outfit'; /* nagłówki | czcionka */
-  --font-body: 'Inter'; /* zwykły tekst | czcionka */
+  --font-head: 'Bricolage Grotesque'; /* nagłówki | czcionka */
+  --font-body: 'DM Sans'; /* zwykły tekst | czcionka */
+  --font-pixel: 'Pixelify Sans'; /* podpisy nad postaciami i czat na wyspie | czcionka */
   --text-size: 16px; /* wielkość tekstu | liczba 14-20 1 px */
-  --head-weight: 700; /* grubość nagłówków | wybór 500/600/700 */
+  --head-weight: 500; /* grubość nagłówków | wybór 500/600/700 */
 
   /* == Kształty i odstępy == */
-  --radius: 18px; /* zaokrąglenie kart | liczba 0-32 1 px */
-  --radius-btn: 12px; /* zaokrąglenie przycisków | liczba 0-28 1 px */
-  --radius-small: 14px; /* zaokrąglenie małych pól | liczba 0-28 1 px */
+  --radius: 14px; /* zaokrąglenie kart | liczba 0-32 1 px */
+  --radius-btn: 10px; /* zaokrąglenie przycisków | liczba 0-28 1 px */
+  --radius-small: 10px; /* zaokrąglenie małych pól | liczba 0-28 1 px */
   --space: 80px; /* pionowy odstęp sekcji (największy) | liczba 32-140 4 px */
   --max-width: 1180px; /* szerokość treści | liczba 900-1500 20 px */
   --border: 1px; /* grubość ramek | liczba 0-4 1 px */
 
+  /* == Obrazek na górze == */
+  --hero-tryb: rysunek; /* rysunek = wyspa z bloków, zrzut = Twój zrzut ekranu z gry | wybór rysunek/zrzut */
+  --hero-plik: zrzut.png; /* nazwa pliku zrzutu w folderze site/ (png, jpg albo webp) | tekst */
+  --hero-zaokraglenie: 14px; /* zaokrąglenie rogów zrzutu | liczba 0-32 1 px */
+
   /* == Wyspa na górze == */
-  --blok-trawa: #62bd62; /* trawa | kolor */
-  --blok-ziemia: #8b5e3c; /* ziemia | kolor */
-  --blok-pien: #a07a4f; /* pień | kolor */
-  --blok-liscie: #3f9a4a; /* liście | kolor */
-  --blok-kamien: #a3a9b2; /* kamień | kolor */
-  --bot-koszulka: #3a7bd5; /* koszulka głównego bota | kolor */
-  --bot-skora: #f2c29b; /* twarz bota | kolor */
-  --gwiazdy: #ffd97a; /* gwiazdki w tle | kolor */
+  --blok-trawa: #6aa84f; /* trawa | kolor */
+  --blok-ziemia: #7a5436; /* ziemia | kolor */
+  --blok-pien: #8a6a45; /* pień | kolor */
+  --blok-liscie: #3d7f3a; /* liście | kolor */
+  --blok-kamien: #8f949b; /* kamień | kolor */
+  --bot-koszulka: #d9822b; /* koszulka głównego bota | kolor */
+  --bot-skora: #b9bec6; /* głowa bota (metalowa) | kolor */
+  --gracz-koszulka: #3f6f8f; /* bluza gracza („Ty”) | kolor */
+  --gracz-skora: #e3b48c; /* twarz gracza | kolor */
 
   /* == Animacja dochodzących botów (rój) == */
   --anim: 1; /* animacja: 1 włączona, 0 wyłączona | wybór 1/0 */
-  --anim-boty: 4; /* ile botów dochodzi do głównego | liczba 0-6 1 */
-  --anim-styl: pop; /* jak się pojawiają | wybór pop/spadanie/teleport/wjazd */
-  --anim-czas: 0.6s; /* jak długo trwa pojawienie się jednego | liczba 0.2-2 0.1 s */
-  --anim-odstep: 0.5s; /* przerwa między kolejnymi botami | liczba 0-2 0.1 s */
+  --anim-boty: 3; /* ile botów dochodzi do głównego | liczba 0-6 1 */
+  --anim-styl: wjazd; /* jak się pojawiają | wybór pop/spadanie/teleport/wjazd */
+  --anim-czas: 0.5s; /* jak długo trwa pojawienie się jednego | liczba 0.2-2 0.1 s */
+  --anim-odstep: 0.3s; /* przerwa między kolejnymi botami | liczba 0-2 0.1 s */
   --anim-start: 0.8s; /* opóźnienie po wejściu na stronę | liczba 0-4 0.1 s */
-  --anim-petla: 1; /* powtarzać w kółko: 1 tak, 0 raz | wybór 1/0 */
+  --anim-petla: 0; /* powtarzać w kółko: 1 tak, 0 raz | wybór 1/0 */
   --anim-pauza: 4s; /* ile boty stoją, zanim pętla ruszy od nowa | liczba 1-15 1 s */
-  --anim-koszulki: #d5533a, #8e5bd5, #d5b13a, #3ab8a0, #d53a8e, #6a8f2b; /* kolory koszulek dochodzących botów | tekst */
+  --anim-koszulki: #c9a227, #4f8f9e, #a85a8a, #7a8a3c, #b3563c, #5d6fae; /* kolory koszulek dochodzących botów | tekst */
 }

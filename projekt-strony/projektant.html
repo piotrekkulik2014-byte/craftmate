@@ -113,18 +113,20 @@ function changed () {
 }
 const fontOf = (n) => (now[n] || '').replace(/['"]/g, '').trim()
 function importLine () {
-  const h = fontOf('--font-head'); const b = fontOf('--font-body'); const fam = (f) => f.replace(/ /g, '+')
-  const q = h === b ? `family=${fam(h)}:wght@400;500;600;700` : `family=${fam(h)}:wght@500;600;700&family=${fam(b)}:wght@400;500;600`
-  return `@import url('https://fonts.googleapis.com/css2?${q}&display=swap');`
+  // każda czcionka z wyglad.css (typ „czcionka”) osobno – jak jakaś nie ma grubości 500/600, nie psuje pozostałych
+  const fams = [...new Set(vars.filter(v => v.kind.startsWith('czcionka')).map(v => fontOf(v.name)).filter(Boolean))]
+  return fams.map(f => `@import url('https://fonts.googleapis.com/css2?family=${f.replace(/ /g, '+')}:wght@400;500;600&display=swap');`).join(' ') + ' /* czcionki – projektant przepisze tę linię sam */'
 }
 
 // podgląd: zmienne na <html> w ramce + czcionki + przerysowanie wyspy
 function apply () {
   const w = $('view').contentWindow; const d = w && w.document; if (!d || !d.documentElement) return
   for (const v of vars) d.documentElement.style.setProperty(v.name, v.value)
-  let link = d.getElementById('proj-fonts')
-  if (!link) { link = d.createElement('link'); link.id = 'proj-fonts'; link.rel = 'stylesheet'; d.head.append(link) }
-  const href = /url\('([^']+)'\)/.exec(importLine())[1]; if (link.href !== href) link.href = href
+  const urls = [...importLine().matchAll(/url\('([^']+)'\)/g)].map(m => m[1])
+  if (d.body.dataset.fonts !== urls.join(' ')) { // czcionki dociągamy tylko, gdy się zmieniły
+    d.body.dataset.fonts = urls.join(' '); d.querySelectorAll('link.proj-font').forEach(l => l.remove())
+    for (const u of urls) { const l = d.createElement('link'); l.rel = 'stylesheet'; l.className = 'proj-font'; l.href = u; d.head.append(l) }
+  }
   if (w.przerysuj) w.przerysuj()
 }
 $('view').onload = apply
@@ -134,7 +136,7 @@ $('save').onclick = async () => {
     const m = LINE.exec(line); if (!m) return line
     return line.replace(/:\s*(.+?)\s*;/, `: ${now[m[2]]};`)
   }).join('\n')
-  out = out.replace(/^@import url\([^)]*\);/m, importLine())
+  out = out.replace(/^@import url\(.*$/m, importLine())
   $('save').disabled = true; $('msg').textContent = 'Zapisuję…'
   try {
     const r = await fetch('/zapisz', { method: 'POST', body: out }); if (!r.ok) throw new Error(r.status + ' ' + r.statusText)

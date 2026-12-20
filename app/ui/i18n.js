@@ -39,7 +39,7 @@ const T = [
   ['Do 4.0', 'To 4.0', 'Bis 4.0', 'Hasta 4.0'],
   ['Kreator konfiguracji', 'Setup assistant', 'Einrichtungsassistent', 'Asistente de configuración'],
   ['Folder danych bota', 'Bot data folder', 'Datenordner des Bots', 'Carpeta de datos del bot'],
-  ['⚠️ Nie wszystko zostało zaktualizowane', '⚠️ Not everything was updated', '⚠️ Nicht alles wurde aktualisiert', '⚠️ No todo se ha actualizado'],
+  ['Nie wszystko zostało zaktualizowane', 'Not everything was updated', 'Nicht alles wurde aktualisiert', 'No todo se ha actualizado'],
   ['Pobierz nową wersję', 'Download new version', 'Neue Version laden', 'Descargar nueva versión'],
   ['Co robi bot, jak się czuje i czego się uczy', 'What the bot is doing, how it feels and what it learns', 'Was der Bot tut, wie es ihm geht und was er lernt', 'Qué hace el bot, cómo está y qué aprende'],
   ['Zgłoś błąd', 'Report a bug', 'Fehler melden', 'Informar de un error'],
@@ -236,7 +236,7 @@ const T = [
   ['Części nowego jądra – domyślnie włączone. Wyłącz, jeśli coś działa gorzej, i zgłoś błąd.', 'Parts of the new core – on by default. Turn off if something works worse, and report a bug.', 'Teile des neuen Kerns – standardmäßig an. Ausschalten, wenn etwas schlechter läuft, und Fehler melden.', 'Partes del nuevo núcleo, activadas por defecto. Desactívalas si algo funciona peor e informa del error.'],
   ['Zgłoszenia na GitHubie (publiczne)', 'Reports on GitHub (public)', 'Meldungen auf GitHub (öffentlich)', 'Informes en GitHub (públicos)'],
   ['Każdy z kontem GitHub może zgłosić błąd, pomysł, podzielić się schematem budowli albo wtyczką i dołączyć pliki. Automat sprawdza przysłane pliki i odpisuje (niczego nie uruchamia). Nie wysyłaj kluczy API ani haseł.', 'Anyone with a GitHub account can report a bug or idea, share a building schematic or plugin and attach files. A bot checks the files and replies (it runs nothing). Never send API keys or passwords.', 'Jeder mit GitHub-Konto kann Fehler oder Ideen melden, Bauplan oder Plugin teilen und Dateien anhängen. Ein Automat prüft die Dateien und antwortet (führt nichts aus). Keine API-Schlüssel oder Passwörter senden.', 'Cualquiera con cuenta de GitHub puede informar de errores o ideas, compartir un esquema o plugin y adjuntar archivos. Un automático revisa los archivos y responde (no ejecuta nada). No envíes claves API ni contraseñas.'],
-  ['🐞 Zgłoś błąd', '🐞 Report a bug', '🐞 Fehler melden', '🐞 Informar de un error'],
+  ['Zgłoś błąd', 'Report a bug', 'Fehler melden', 'Informar de un error'],
   ['💡 Pomysł', '💡 Idea', '💡 Idee', '💡 Idea'],
   ['🏠 Wyślij schemat', '🏠 Send schematic', '🏠 Bauplan senden', '🏠 Enviar esquema'],
   ['🧩 Wtyczka', '🧩 Plugin', '🧩 Plugin', '🧩 Plugin'],
@@ -263,7 +263,7 @@ const T = [
   ['Twoja subskrypcja, bez klucza', 'Your subscription, no key', 'Dein Abo, kein Schlüssel', 'Tu suscripción, sin clave'],
   ['Ustawię później', 'I\'ll set it up later', 'Später einrichten', 'Lo configuraré después'],
   ['API (Claude/OpenAI) skonfigurujesz w zakładce Model AI', 'Set up an API (Claude/OpenAI) in the AI model tab', 'API (Claude/OpenAI) im Tab KI-Modell einrichten', 'Configura una API (Claude/OpenAI) en la pestaña Modelo de IA'],
-  ['Gotowe! Jak zacząć', 'Done! How to start', 'Fertig! So geht\'s los', '¡Listo! Cómo empezar'],
+  ['Gotowe – jak zacząć', 'Done – how to start', 'Fertig – so geht\'s los', 'Listo: cómo empezar'],
   ['Wejdź do gry – bot dołączy sam po kilku sekundach.', 'Join the game – the bot joins by itself after a few seconds.', 'Betritt das Spiel – der Bot tritt nach ein paar Sekunden selbst bei.', 'Entra al juego: el bot se unirá solo en unos segundos.'],
   ['Napisz na czacie', 'Type in chat', 'Schreibe im Chat', 'Escribe en el chat'],
   ['albo', 'or', 'oder', 'o'],
@@ -676,6 +676,8 @@ const T = [
 const LANGS = { pl: 0, en: 1, de: 2, es: 3 }
 const DICT = {}; for (const row of T) DICT[row[0]] = row
 const PATTERNS = [ // teksty z liczbami
+  [/^zdrowie (\S+)\/20 · jedzenie (\S+)\/20 · (.*)$/, ['', 'health $1/20 · food $2/20 · $3', 'Leben $1/20 · Hunger $2/20 · $3', 'salud $1/20 · comida $2/20 · $3']],
+  [/^· zdrowie (\S+) · jedzenie (\S+) ·$/, ['', '· health $1 · food $2 ·', '· Leben $1 · Hunger $2 ·', '· salud $1 · comida $2 ·']],
   [/^Zaakceptowane: (.+) \(wersja dokumentów (.+)\)$/, ['', 'Accepted: $1 (documents version $2)', 'Akzeptiert: $1 (Dokumentversion $2)', 'Aceptado: $1 (versión de los documentos $2)']],
   [/^Najwyżej (\d+) botów naraz na tym Macu \(główny \+ (\d+)\)\.$/, ['', 'At most $1 bots at once on this Mac (main + $2).', 'Höchstens $1 Bots gleichzeitig auf diesem Mac (Haupt-Bot + $2).', 'Como máximo $1 bots a la vez en este Mac (principal + $2).']],
   [/^wersja z GitHuba · aplikacja \(biblioteki\): (.+) · kod: (.+)$/, ['', 'version from GitHub · app (libraries): $1 · code: $2', 'Version von GitHub · App (Bibliotheken): $1 · Code: $2', 'versión de GitHub · app (bibliotecas): $1 · código: $2']],
