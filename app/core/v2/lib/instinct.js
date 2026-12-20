@@ -16,15 +16,49 @@ function createInstinct (ctx) {
   bot.on('health', () => I.hp.push([Date.now(), bot.health]))
 
   const blk = (dy) => bot.blockAt(bot.entity.position.offset(0, dy, 0))
+  // 3.4.0: ciało bota ma 0,6 bloku szerokości – stojąc przy brzegu, zahacza o lawę w sąsiednim bloku, choć blok pod
+  // środkiem to powietrze. Wcześniej odruch patrzył tylko na środek i bot ginął w lawie, stojąc w miejscu.
+  const LAVA_RE = /lava/
+  I.touchesLava = () => {
+    const p = bot.entity.position
+    for (const dx of [-0.3, 0.3]) for (const dz of [-0.3, 0.3]) for (const dy of [0.05, 0.9, 1.7]) { const b = bot.blockAt(p.offset(dx, dy, dz)); if (b && LAVA_RE.test(b.name)) return true }
+    return false
+  }
+  const lavaBeside = (p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((n, [dx, dz]) => n + [0, 1].filter(dy => { const b = bot.blockAt(p.offset(dx, dy, dz)); return b && LAVA_RE.test(b.name) }).length, 0)
   function safeSpot (r) {
     const me = bot.entity.position.floored(); let best = null, bd = 1e9
     for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) for (let dy = -1; dy <= 2; dy++) {
       const p = me.offset(dx, dy, dz)
       if (!ctx.move.fits(p)) continue // ta sama miara ciała (stopy + głowa + podłoże) co w ruchu (bez niebezpiecznych bloków)
+      const d = Math.abs(dx) + Math.abs(dz) + Math.abs(dy) * 1.5 + lavaBeside(p) * 3 // 3.4.0: nie tuż przy lawie
+      if (d < bd) { bd = d; best = p }
+    }
+    return best
+  }
+  // 3.4.0: gdy w pobliżu nie ma suchego miejsca (dół z wodą przy jeziorze lawy) – najbliższy blok z wodą/powietrzem
+  // bez lawy obok; a gdy i takiego brak – kierunek od lawy, której ciało dotyka
+  const OPEN_RE = /^(air|cave_air|water)$/
+  function escapeSpot (r) {
+    const me = bot.entity.position.floored(); let best = null, bd = 1e9
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) for (let dy = -1; dy <= 1; dy++) {
+      const p = me.offset(dx, dy, dz); const a = bot.blockAt(p), b = bot.blockAt(p.offset(0, 1, 0))
+      if (!a || !b || !OPEN_RE.test(a.name) || !OPEN_RE.test(b.name) || lavaBeside(p)) continue
       const d = Math.abs(dx) + Math.abs(dz) + Math.abs(dy) * 1.5
       if (d < bd) { bd = d; best = p }
     }
     return best
+  }
+  async function awayFromLava (sig, ms) {
+    const p = bot.entity.position; let vx = 0, vz = 0
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const dy of [0, 1]) {
+      const b = bot.blockAt(p.floored().offset(dx, dy, dz)); if (!b || !LAVA_RE.test(b.name)) continue
+      vx += p.x - (b.position.x + 0.5); vz += p.z - (b.position.z + 0.5)
+    }
+    if (!vx && !vz) { bot.setControlState('jump', true); await U.sleep(ms); bot.clearControlStates(); return }
+    await bot.look(Math.atan2(-vx, -vz), 0, true).catch(() => {})
+    bot.setControlState('forward', true); bot.setControlState('sprint', true); bot.setControlState('jump', true)
+    const t0 = Date.now(); while (Date.now() - t0 < ms && !sig.aborted && I.touchesLava()) await U.sleep(50)
+    await U.sleep(150); bot.clearControlStates()
   }
   async function dash (sig, p, ms) {
     const t0 = Date.now()
@@ -32,7 +66,7 @@ function createInstinct (ctx) {
       if (sig.aborted) break
       await bot.lookAt(p.offset(0.5, 1, 0.5), true).catch(() => {})
       bot.setControlState('forward', true); bot.setControlState('sprint', true); bot.setControlState('jump', true)
-      if (bot.entity.position.floored().equals(p) || bot.entity.position.distanceTo(p.offset(0.5, 0, 0.5)) < 0.7) break
+      if ((bot.entity.position.floored().equals(p) || bot.entity.position.distanceTo(p.offset(0.5, 0, 0.5)) < 0.7) && !I.touchesLava()) break
       await U.sleep(100)
     }
     bot.clearControlStates()
@@ -41,13 +75,24 @@ function createInstinct (ctx) {
     const g = bot.inventory.items().find(i => /golden_apple/.test(i.name)); if (!g) return false
     try { await bot.equip(g, 'hand'); await bot.consume(); return true } catch (e) { return false }
   }
+  // 3.4.0 (#34): do bazy tylko wtedy, gdy droga nie prowadzi obok wroga – kierunek do bazy „od wroga” (kąt > 90°)
+  // albo wróg na tyle z boku, że prosta do bazy mija go o co najmniej 6 bloków. Inaczej uciekamy od wroga.
+  I.awayFrom = (me, to, foe) => {
+    const ax = to.x - me.x, az = to.z - me.z, bx = foe.x - me.x, bz = foe.z - me.z
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz)
+    if (lb < 0.5) return false // wróg nad/pod nami – nie wiadomo, gdzie „od niego”
+    if (la < 0.5) return true
+    const cos = (ax * bx + az * bz) / (la * lb)
+    return cos <= 0 || lb * Math.sqrt(Math.max(0, 1 - cos * cos)) >= 6
+  }
+  const nearest = (list) => list.slice().sort((a, b) => a.position.distanceTo(bot.entity.position) - b.position.distanceTo(bot.entity.position))[0]
   async function flee (sig, from, ms) {
     if (U.flag('danger')) await move.clearDanger(sig, 1) // krzaki malin przy nogach – zanim zaczną ranić w ucieczce
     const base = world.base()
     const me = bot.entity.position
-    if (base && base.distanceTo(me) > 8 && (!from || base.distanceTo(from.position) > 10)) bot.pathfinder.setGoal(new goals.GoalNear(base.x, base.y, base.z, 2))
+    bot.pathfinder.setMovements(move.moves.safe) // przed celem: zmiana ruchów po ustawieniu celu kasuje wyliczoną trasę
+    if (base && base.distanceTo(me) > 8 && (!from || (base.distanceTo(from.position) > 10 && I.awayFrom(me, base, from.position)))) bot.pathfinder.setGoal(new goals.GoalNear(base.x, base.y, base.z, 2))
     else if (from) bot.pathfinder.setGoal(new goals.GoalInvert(new goals.GoalFollow(from, 14)), true)
-    bot.pathfinder.setMovements(move.moves.safe)
     const t0 = Date.now()
     try { while (Date.now() - t0 < ms && !sig.aborted) { if (from && (!from.isValid || from.position.distanceTo(bot.entity.position) > 16)) break; await U.sleep(200) } } finally { bot.pathfinder.setGoal(null); bot.clearControlStates() }
   }
@@ -113,11 +158,11 @@ function createInstinct (ctx) {
     if (ctx.creative && ctx.creative()) return null // kreatywny: nieśmiertelny – odruchy niepotrzebne
     const feet = blk(0), head = blk(1)
     // 1) lawa / ogień
-    if ((feet && /lava/.test(feet.name)) || (head && /lava/.test(head.name)) || (e.onFire && !cool('ogień', 3000))) {
+    if ((feet && /lava/.test(feet.name)) || (head && /lava/.test(head.name)) || I.touchesLava() || (e.onFire && !cool('ogień', 3000))) {
       if (!cool('lawa', 400)) {
         I.last.lawa = Date.now()
         return { kind: 'lawa', urgent: true, label: 'wychodzę z lawy/ognia', run: async (sig) => {
-          const s = safeSpot(4); if (s) await dash(sig, s, 2500); else { bot.setControlState('jump', true); await U.sleep(800); bot.clearControlStates() }
+          const s = safeSpot(4) || escapeSpot(3); if (s) await dash(sig, s, 2500); else await awayFromLava(sig, 1200)
           if (bot.health < 10) await eatGapple()
           const w = bot.inventory.items().find(i => i.name === 'water_bucket')
           if (w && bot.entity.onFire) { try { await bot.equip(w, 'hand'); await bot.look(bot.entity.yaw, -Math.PI / 2, true); bot.activateItem() } catch (err) {} }
@@ -168,7 +213,11 @@ function createInstinct (ctx) {
     const wet = /water/.test(head?.name || '')
     if (!bot.isSleeping && cur?.kind !== 'zamknięcie' && (!digging || wet) && !cool('zamknięcie', 1200) && !cool('sprawdź wyjście', 500)) {
       I.last['sprawdź wyjście'] = Date.now()
-      const exit = ctx.act.enclosureExit()
+      let exit = ctx.act.enclosureExit()
+      // 3.5: dół bez sufitu – dopiero gdy bot stoi w nim ≥ 3 s i nie idzie (pathfinder sam może jeszcze znaleźć drogę)
+      if (exit && exit.pit) {
+        if (!I.pitAt || !I.pitAt.equals(exit.start)) { I.pitAt = exit.start; I.pitT = Date.now(); exit = null } else if (Date.now() - I.pitT < 3000 || bot.pathfinder.isMoving()) exit = null
+      } else I.pitAt = null
       if (exit) {
         I.last['zamknięcie'] = Date.now()
         return { kind: 'zamknięcie', urgent: true, label: 'wydostaję się z zamknięcia', run: async (sig) => {
@@ -209,9 +258,12 @@ function createInstinct (ctx) {
       return { kind: 'odwrót grupowy', urgent: true, label: `szukam wyjścia przed grupą (${crowd.length})`, run: retreatGroup }
     }
     // 5) mało HP przy wrogach / gwałtowna utrata HP
-    if (foes.length && (bot.health <= 6 || (hpDrop() >= 6 && bot.health <= 12)) && !cool('uciekam', 4000) && !(cur && cur.kind === 'uciekam')) {
+    // 3.4.1 (#65): próg jak w walce (≤ 8 HP i Piotrek nie jest w opałach) – wcześniej walka przy 7–8 HP od razu się
+    // poddawała, a odruch kończył się i kasował cofanie: bot stał przy zombie bez ciosów i bez odwrotu
+    const weakNow = bot.health <= 8 && !(ctx.ownerInDanger && ctx.ownerInDanger())
+    if (foes.length && (bot.health <= 6 || weakNow || (hpDrop() >= 6 && bot.health <= 12)) && !cool('uciekam', 4000) && !(cur && cur.kind === 'uciekam')) {
       I.last.uciekam = Date.now()
-      return { kind: 'uciekam', urgent: true, label: `uciekam (mam ${Math.ceil(bot.health)} HP)`, run: async (sig) => { eatGapple(); await flee(sig, foes[0], 6000) } }
+      return { kind: 'uciekam', urgent: true, label: `uciekam (mam ${Math.ceil(bot.health)} HP)`, run: async (sig) => { eatGapple(); await flee(sig, nearest(foes), 6000) } }
     }
     // 6) walka: wróg przy mnie albo przy Piotrku
     if (cur && cur.kind === 'walka') return null
@@ -219,7 +271,7 @@ function createInstinct (ctx) {
     const own = ctx.ownerEntity()
     const target = combat.pickTarget(own, 7)
     if (target && !cool('walka', 1000)) {
-      if (!combat.canTake(crowd.length)) return null
+      if (!combat.canTake(crowd.length) || weakNow) return null
       return { kind: 'walka', label: 'walczę z ' + target.name, run: async (sig) => {
         combat.engage(target, 'defend')
         const t0 = Date.now()

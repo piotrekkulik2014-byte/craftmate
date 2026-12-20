@@ -27,12 +27,20 @@ function createCommands (ctx) {
   })
 
   // --- odpowiedzi na pytanie „na pewno?” ---
-  on(/^(tak|na pewno|pewnie|dawaj|tak,? (rób|zrób|rozwal|niszcz)\w*|potwierdzam)[.!]*$/iu, () => { const j = brain.answer(true); return j ? 'OK, robię: ' + j.label + '.' : false })
-  on(/^(nie|nie rób|anuluj|stop,? nie|jednak nie)[.!]*$/iu, () => { const j = brain.answer(false); return j ? 'OK, nie robię tego.' : false })
+  // 3.5: każde „tak/nie” (U.yesNo: „ok”, „jasne”, „spoko”, „tak 👍”, „nie trzeba”…). Bez pytania zadania → false:
+  // odpowiedź idzie dalej do AI razem z jego ostatnim pytaniem (core.onChat)
+  const YN = { test: (t) => !!U.yesNo(t), exec: (t) => U.yesNo(t) ? [t] : null } // jak wyrażenie regularne (isCommand/handle)
+  on(YN, (m, text) => {
+    const yn = U.yesNo(text); if (!yn || !brain.pendingQuestion()) return false
+    const j = brain.answer(yn === 'yes', ctx._asker); if (!j) return false
+    if (yn === 'yes') return 'OK, robię: ' + j.label + '.'
+    return j.noSay || 'OK, nie robię tego.'
+  })
 
   // --- przerwij / tryby ---
   on(/^(stop|przesta[nń]|anuluj( wszystko)?|zostaw to|nie r[óo]b tego|koniec)(?![\p{L}\d])/iu, () => { const c = brain.cancel('all', 'stop od ' + (ctx._asker || U.owner())); return c.length ? 'Przerywam: ' + c.join(', ') + '.' : 'OK, nic nie robię — pilnuję bazy.' })
-  on(/^(chod[źz]|cho[ćc]|do mnie|za mn[ąa]|follow|id[źz] za mn[ąa])(?![\p{L}\d])/iu, () => { brain.add('follow', {}, L()); return 'Idę za tobą.' })
+  // 3.4.1 (#51): „chodź do/na <miejsce>” to miejsce, nie „idź za mną”; przeczenie („do mnie nie podchodź”) nie włącza chodzenia
+  on(/^(chod[źz]|cho[ćc]|do mnie|za mn[ąa]|follow|id[źz] za mn[ąa])(?![\p{L}\d])(?! (do|na) (?!mnie(?![\p{L}\d])))(?!.*(^|\s)nie(?![\p{L}\d]))/iu, () => { brain.add('follow', {}, L()); return 'Idę za tobą.' })
   on(/^(czekaj|st[óo]j|zosta[nń]( tu)?|wait|poczekaj)(?![\p{L}\d])/iu, () => { brain.add('wait', {}, L()); return 'Czekam tu.' })
   on(/^(r[óo]b swoje|wzn[óo]w|kontynuuj|wracaj do pracy|r[óo]b dalej|luz|ju[żz] starczy|starczy|swobodnie|mo[żz]esz i[śs][ćc])(?![\p{L}\d])/iu, () => {
     brain.cancel((j) => j.kind === 'follow' || j.kind === 'wait', 'rób swoje')
@@ -93,12 +101,12 @@ function createCommands (ctx) {
   on(/^(wracaj do bazy|do bazy|wr[óo][ćc] do bazy|id[źz] do bazy)(?![\p{L}\d])/iu, () => { const b = world.base(); if (!b) return 'Nie mam jeszcze bazy — powiedz „tu jest baza”.'; brain.add('goto', { pos: U.arr(b), range: 2, name: 'baza' }, L()); return 'Wracam do bazy.' })
   on(/^(zapami[ęe]taj|zapisz) miejsce (.+)$/iu, (m) => { world.setPlace(m[2].trim(), ownerSpot().floored()); return `Zapamiętałem miejsce „${m[2].trim()}”.` })
   on(/^(id[źz]|chod[źz]|wr[óo][ćc]) (do|na) (.+)$/iu, (m) => { const p = world.place(m[3]); if (!p) return false; if (p.ask) return p.ask; brain.add('goto', { pos: p.pos, range: 2, name: p.name }, L()); return 'Idę: ' + p.name + '.' })
-  on(/(tu|tutaj|to)( jest)? (twoje|dla ciebie) (łóżko|lozko)|^twoje (łóżko|lozko)/iu, () => {
+  on(/^(?!.*\?)(?:(tu|tutaj|to)( jest)? (twoje|dla ciebie) (łóżko|lozko)|twoje (łóżko|lozko))/iu, () => {
     const b = ctx.bot.findBlock({ matching: (x) => ctx.bot.isABed(x) && !world.isOwnerBed(x.position), maxDistance: 6, point: ownerSpot() })
     if (!b) return 'Nie widzę wolnego łóżka obok ciebie.'
     world.setBed('mine', b.position); return 'OK, to moje łóżko (' + U.fmt(b.position) + ').'
   })
-  on(/(tu|tutaj|to)( jest)? (moje) (łóżko|lozko)|^moje (łóżko|lozko) (jest )?(tu|tutaj)/iu, () => {
+  on(/^(?!.*\?)(?:(tu|tutaj|to)( jest)? (moje) (łóżko|lozko)|moje (łóżko|lozko) (jest )?(tu|tutaj))/iu, () => {
     const b = ctx.bot.findBlock({ matching: (x) => ctx.bot.isABed(x), maxDistance: 6, point: ownerSpot() })
     if (!b) return 'Nie widzę łóżka obok ciebie.'
     world.setBed('owner', b.position); return 'Zapamiętane: to twoje łóżko — nigdy w nim nie śpię.'
@@ -153,7 +161,9 @@ function createCommands (ctx) {
     brain.add('sleep', {}, L()); return 'Idę spać.'
   })
   on(/^(usu[nń]|zabierz|posprz[ąa]taj)( swoje)? (bloki )?(robocze|rusztowani\w*|s[łl]upki|tymczasowe)/iu, () => { brain.add('cleanup', {}, L()); return null })
-  on(/(kop|wykop|zr[óo]b|zejd[źz]|kopiemy)\w* (schody|w d[óo][łl]|do jaskini|kopalni\w*|na d[óo][łl])/iu, (m) => {
+  // 3.4.0 (#25): tylko na początku wiadomości – „nie kop w dół” ani „zrób schody do domu” to nie kopanie w dół
+  on(/^(kop|wykop|zr[óo]b|zejd[źz]|kopiemy)\p{L}* (schody|w d[óo][łl]|do jaskini|kopalni\p{L}*|na d[óo][łl])(?![\p{L}\d])/iu, (m) => {
+    if (/(do|przy|w|na|ko[łl]o) (dom\p{L}*|baz\p{L}*|budynk\p{L}*|g[óo]r[ęeyz]\p{L}*|piętr\p{L}*|wie[żz]\p{L}*)/iu.test(m.input.slice(m[0].length))) return false
     const n = num(m.input, null)
     brain.add('stairs', { depth: n && n < 128 ? n : 12 }, L({ grants: { digDown: true } })); return 'Kopię bezpieczne schody w dół' + (n ? ` (${n})` : '') + '.'
   })
@@ -206,6 +216,8 @@ function createCommands (ctx) {
     const palette = pm ? { wiejsk: 'wiejski', skandynawsk: 'skandynawski', dworsk: 'dworski', pustynn: 'pustynny', jednolit: 'jednolity' }[pm[1].toLowerCase()] : null
     const unfinished = !m[3] && lastHouse() && lastHouse().status !== 'gotowy' ? lastHouse() : null
     if (brain.has(j => j.kind === 'build')) return 'Już buduję — jak chcesz nowy, najpierw „stop”.'
+    // 3.5: dom czekający na „pasuje drewno?” – nowe polecenie (np. „zbuduj dom ze świerku”) jest odpowiedzią i go zastępuje
+    brain.cancel(j => j.kind === 'build' && j.status === 'pyta', 'nowe polecenie budowy')
     if (unfinished) { brain.add('build', { plan: unfinished.plan, id: unfinished.id, fix: true }, L()); return 'Kończę niedokończony dom na ' + unfinished.origin.join(' ') + '.' }
     brain.add('build', { plan, wood: sp, style, palette, near: U.arr(ownerSpot()) }, L()); return null
   })
@@ -214,7 +226,15 @@ function createCommands (ctx) {
     if (!h) return 'Nie pamiętam żadnej swojej budowy.'
     brain.add('build', { plan: h.plan, id: h.id, fix: true }, L()); return 'Poprawiam dom na ' + h.origin.join(' ') + ' (tylko braki).'
   })
-  on(/(dom|domek|budowa)( jest)? (gotow|skończon|skonczon|zrobion)|nie (wznawiaj|naprawiaj|ruszaj) (już )?(domu|budowy)|zostaw (ten )?dom/iu, () => {
+  // 3.4.0 (#26): pytanie „dom gotowy?” / „czy dom jest gotowy?” to pytanie o stan, nie polecenie „zostaw dom”
+  on(/^(czy )?(ten |nasz |m[óo]j )?(dom|domek|budowa)( ju[żz])?( jest)?( ju[żz])? (gotow|skończon|skonczon|zrobion)\p{L}*( ju[żz])?\s*\?+$|^czy (ten |nasz |m[óo]j )?(dom|domek|budowa)/iu, () => {
+    const run = brain.jobs().find(j => j.kind === 'build' && ['czeka', 'trwa', 'wstrzymane'].includes(j.status))
+    const h = lastHouse()
+    if (run) return 'Jeszcze nie — ' + (run.progress || 'buduję') + '.'
+    if (!h) return 'Nie pamiętam żadnej swojej budowy.'
+    return h.status === 'gotowy' ? 'Tak, dom na ' + h.origin.join(' ') + ' jest gotowy.' : 'Dom na ' + h.origin.join(' ') + ': ' + (h.status || 'nie wiem') + '. Napisz „popraw dom”, żebym dokończył.'
+  })
+  on(/^((ten |nasz |m[óo]j )?(dom|domek|budowa)( jest)? (gotow|skończon|skonczon|zrobion)\p{L}*[.!]*$|nie (wznawiaj|naprawiaj|ruszaj) (już )?(domu|budowy)|zostaw (ten |nasz )?(dom|domek|budow[ęe])(?![\p{L}\d]))/iu, () => {
     brain.cancel(j => j.kind === 'build', 'dom gotowy')
     const h = lastHouse(); if (h) world.updateBuilding(h.id, { status: 'gotowy' })
     return 'Zapisane: dom gotowy — nie wznawiam go.'
@@ -252,6 +272,8 @@ function createCommands (ctx) {
   /** Obsłuż tekst. Zwraca {handled, reply}. */
   ctx.extraCommands = ctx.extraCommands || []
   return {
+    // czy tekst to wbudowane polecenie (makro nie może go zasłonić)
+    isCommand: (text) => ctx.extraCommands.concat(R).some(([re]) => re.test(String(text).trim())),
     handle (text) {
       const t = String(text).trim().replace(/^@?claude[,:]?\s*/i, '')
       if (ctx.teach) { const r = ctx.teach.handle(t); if (r.handled) return r }

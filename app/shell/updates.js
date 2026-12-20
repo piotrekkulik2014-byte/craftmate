@@ -37,8 +37,13 @@ function createUpdates (o) {
     const version = String(patch.version || '')
     const cur = o.current().version.replace(/-dev$/, '')
     // inny kanał niż działający kod → bierzemy jego wersję, nawet jeśli ma niższy numer (np. Jaś 1.0.3 zamiast 2.8.1)
-    const switching = String(patch.channel || '') !== runningChannel()
-    if (!version || (!switching && code.cmpVer(version, cur) <= 0) || (switching && version === cur && String(patch.channel || '') === ch)) { last = null; return { ok: true, upToDate: true, version: cur, channel: ch } }
+    // 3.4.0 (#28): przy zmianie kanału liczy się kanał, nie numer – ten sam numer na obu kanałach też przełącza
+    // (tryb dewelopera ma własny kod, więc tam przełączanie nic nie zmienia)
+    const switching = o.current().kind !== 'dev' && String(patch.channel || '') !== runningChannel()
+    // ta sama poprawka już leży na dysku, a kod jej nie używa (np. wywaliła się przy starcie) – nie instalujemy jej w kółko
+    const onDisk = code.patchInfo(o.patchDir)
+    const sameOnDisk = onDisk && onDisk.version === version && String(onDisk.channel || '') === String(patch.channel || '') && onDisk.fp === patch.fp
+    if (!version || (!switching && code.cmpVer(version, cur) <= 0) || (switching && sameOnDisk)) { last = null; return { ok: true, upToDate: true, version: cur, channel: ch } }
     if (patch.fp !== code.FP) { last = null; return { ok: true, version, full: true, url: page, why: 'nowe biblioteki – potrzebna pełna wersja', channel: ch } }
     last = patch
     return { ok: true, version, patch: true, size: JSON.stringify(patch).length, channel: ch, switching }

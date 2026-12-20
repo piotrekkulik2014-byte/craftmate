@@ -5,6 +5,7 @@
 // pyta raz krótko „na pewno?”.
 'use strict'
 const U = require('./util')
+const KU = require('./kumple')
 
 const UNBREAKABLE = /^(bedrock|barrier|end_portal|end_portal_frame|end_gateway|command_block|structure_block|jigsaw|light|reinforced_deepslate)$/
 const PASSIVE_PROTECTED = /^(villager|wandering_trader|iron_golem|snow_golem|allay|cat|wolf|parrot|horse|donkey|mule|llama|camel|axolotl|fox|ocelot)$/
@@ -46,6 +47,7 @@ function createPolicy (bot, world) {
     if (!e) return { ok: false, why: 'nie ma celu' }
     const g = grants(job)
     if (e.type === 'player') {
+      if (KU.isLocal(e.username)) return { ok: false, why: 'nie atakuję bota z własnej drużyny' } // 3.5
       if (g.attackPlayer && String(g.attackPlayer).toLowerCase() === String(e.username).toLowerCase()) return { ok: true }
       return { ok: false, why: 'nie atakuję graczy bez wyraźnego polecenia' }
     }

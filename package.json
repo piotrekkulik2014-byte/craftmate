@@ -11,7 +11,8 @@
     "bot": "node app/core/cli.js",
     "test": "node app/core/v2/test/run-all.js",
     "pack:mac": "electron-packager . \"Craftmate\" --platform=darwin --arch=arm64 --icon=build/icon.icns --app-bundle-id=pl.piotrek.craftmate --app-category-type=public.app-category.games --out=dist --overwrite --prune=true --ignore=^/dist --ignore=^/build --ignore=app/core/v2/test --ignore=^/data --ignore=^/\\.github",
-    "postpack:mac": "node build/trim.js \"dist/Craftmate-darwin-arm64/Craftmate.app\" && cp build/Zainstaluj.command build/PRZECZYTAJ.txt \"dist/Craftmate-darwin-arm64/\" && chmod +x \"dist/Craftmate-darwin-arm64/Zainstaluj.command\" && rm -f \"dist/Craftmate-darwin-arm64/version\"",
+    "postpack:mac": "node build/trim.js \"dist/Craftmate-darwin-arm64/Craftmate.app\" && npm run odchudz:mac && cp build/Zainstaluj.command build/PRZECZYTAJ.txt \"dist/Craftmate-darwin-arm64/\" && chmod +x \"dist/Craftmate-darwin-arm64/Zainstaluj.command\" && rm -f \"dist/Craftmate-darwin-arm64/version\"",
+    "odchudz:mac": "cd \"dist/Craftmate-darwin-arm64/Craftmate.app/Contents\" && F=\"Frameworks/Electron Framework.framework/Versions/A\" && for d in Resources/*.lproj \"$F\"/Resources/*.lproj; do case \"${d##*/}\" in en.lproj|en_GB.lproj|pl.lproj|de.lproj|es.lproj|es_419.lproj) ;; *) rm -rf \"$d\" ;; esac; done && rm -f \"$F/Libraries/libvk_swiftshader.dylib\" \"$F/Libraries/vk_swiftshader_icd.json\" && echo \"odchudzanie: zostały języki $(ls \"$F/Resources\" | grep -c lproj) (pl, en, de, es), bez SwiftShadera\"",
     "dmg:mac": "bash build/dmg-mac.sh",
     "patch": "node build/make-patch.js",
     "test:serwer": "node build/test-serwer.js"
@@ -31,5 +32,5 @@
     "@electron/packager": "^18.3.6",
     "electron": "^33.2.1"
   },
-  "claudeShell": 5
+  "craftmateShell": 5
 }

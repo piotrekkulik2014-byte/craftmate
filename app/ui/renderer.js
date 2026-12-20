@@ -133,10 +133,77 @@ function showProvider () {
 }
 document.querySelectorAll('input[name=provider]').forEach(r => r.addEventListener('change', showProvider))
 
+// ---------- 3.5 DRUŻYNA BOTÓW ----------
+// EDIT = nick bota, którego AI i zachowanie teraz edytujesz ('' = główny). Przy „takich samych ustawieniach” zawsze główny.
+let EDIT = ''
+const teamOf = (x) => Object.assign({ sameSettings: true, greet: false, bots: [] }, x.team || {})
+const NICK_RE = /^[A-Za-z0-9_]{3,16}$/
+function view () {
+  const t = teamOf(S); const b = EDIT && !t.sameSettings ? t.bots.find(x => x.username === EDIT) : null
+  if (!b) return S
+  const st = b.settings || {}
+  return { ...S, ai: { ...S.ai, ...(st.ai || {}) }, behavior: { ...S.behavior, ...(st.behavior || {}) }, bot: { ...S.bot, aliases: b.aliases || [] } }
+}
+function renderTeam () {
+  const t = teamOf(S); const box = $('team-list'); box.innerHTML = ''
+  t.bots.forEach((b, i) => {
+    const row = document.createElement('div'); row.className = 'team-row'; row.dataset.i = i
+    const nick = document.createElement('input'); nick.type = 'text'; nick.className = 'tb-nick'; nick.maxLength = 16; nick.placeholder = 'nick bota'; nick.value = b.username || ''
+    const mode = document.createElement('select'); mode.className = 'tb-mode'
+    for (const [v, l] of [['razem', 'Razem – pomaga głównemu'], ['osobno', 'Osobno – działa sam']]) { const o = document.createElement('option'); o.value = v; o.textContent = l; mode.append(o) }
+    mode.value = b.mode || 'razem'
+    const auth = document.createElement('select'); auth.className = 'tb-auth'
+    for (const [v, l] of [['offline', 'Bez konta (offline)'], ['microsoft', 'Konto Microsoft']]) { const o = document.createElement('option'); o.value = v; o.textContent = l; auth.append(o) }
+    auth.value = b.auth || 'offline'
+    const on = document.createElement('label'); on.className = 'switch'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'tb-on'; cb.checked = b.enabled !== false; on.append(cb, document.createElement('span'))
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'tb-del'; del.textContent = 'Usuń'
+    del.onclick = () => { S = collect(); const tt = teamOf(S); tt.bots.splice(i, 1); S.team = tt; if (!tt.bots.some(x => x.username === EDIT)) EDIT = ''; renderTeam() }
+    row.append(nick, mode, auth, on, del); box.append(row)
+  })
+  if (!t.bots.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Na razie tylko jeden bot.'; box.append(p) }
+  $('team-same').checked = t.sameSettings !== false; $('team-greet').checked = t.greet === true
+  const sel = $('team-edit'); sel.innerHTML = ''
+  for (const n of ['', ...t.bots.map(b => b.username).filter(Boolean)]) { const o = document.createElement('option'); o.value = n; o.textContent = n || (S.bot.username + ' (główny)'); sel.append(o) }
+  sel.value = EDIT; $('team-edit-row').classList.toggle('hidden', t.sameSettings !== false || !t.bots.length)
+  const editing = !!(EDIT && t.sameSettings === false)
+  document.querySelectorAll('.team-editing').forEach(el => { el.textContent = editing ? `Edytujesz ustawienia bota ${EDIT} (zmienisz to w zakładce Bot → Drużyna botów).` : ''; el.classList.toggle('hidden', !editing) })
+}
+function readTeam () {
+  const t = teamOf(S); const out = []; const bad = []
+  for (const row of document.querySelectorAll('#team-list .team-row')) {
+    const old = t.bots[Number(row.dataset.i)] || {}
+    const nick = row.querySelector('.tb-nick').value.trim()
+    if (nick && !NICK_RE.test(nick)) bad.push(nick)
+    out.push({ ...old, username: nick, mode: row.querySelector('.tb-mode').value, auth: row.querySelector('.tb-auth').value, enabled: row.querySelector('.tb-on').checked })
+  }
+  $('team-note').textContent = bad.length ? 'Nick bota: 3–16 znaków, litery, cyfry i _ (' + bad.join(', ') + ')' : ''
+  return { ...t, sameSettings: chk('team-same'), greet: chk('team-greet'), bots: out }
+}
+$('team-add').onclick = () => { S = collect(); const t = teamOf(S); if (t.bots.length >= 4) { $('team-note').textContent = 'Najwyżej 5 botów naraz (główny + 4).'; return } t.bots.push({ username: '', mode: 'razem', auth: 'offline', enabled: true }); S.team = t; renderTeam() }
+$('team-same').onchange = () => { S = collect(); if (chk('team-same')) EDIT = ''; fill() }
+$('team-edit').onchange = () => { S = collect(); EDIT = $('team-edit').value; fill() }
+function renderTeamCard (t) {
+  const card = $('team-card'); const bots = (t && t.bots) || []; const fr = (t && t.friends) || []
+  card.classList.toggle('hidden', !bots.length && !fr.length)
+  const k = JSON.stringify(t || null); if (k === card.dataset.k) return; card.dataset.k = k
+  const ul = $('team-bots'); ul.innerHTML = ''
+  const ST = { online: 'w grze', connecting: 'łączy się', offline: 'poza grą', watching: 'czeka' }
+  // każdy kawałek osobnym węzłem – tłumaczy się sam (słowa stanu i trybu są w słowniku)
+  const part = (x, t) => { const sp = document.createElement('span'); sp.textContent = t; x.append(sp) }
+  for (const b of bots) {
+    const x = document.createElement('li'); x.append(document.createTextNode(b.nick + ' · '))
+    part(x, b.mode === 'osobno' ? 'osobno' : 'razem'); x.append(document.createTextNode(' · ')); part(x, ST[b.state] || b.state || '—')
+    if (b.state === 'online') { x.append(document.createTextNode(` · ❤ ${b.health ?? '?'} · 🍗 ${b.food ?? '?'} · `)); part(x, b.doing || '—') } else if (b.lastKick && b.lastKick.why) { x.append(document.createTextNode(' · ')); part(x, b.lastKick.why) }
+    ul.append(x)
+  }
+  $('team-friends').textContent = fr.length ? 'Kumple (boty innych graczy): ' + fr.map(f => f.nick + (f.owner ? ' (' + f.owner + ')' : '')).join(', ') : ''
+}
+
 function fill () {
-  const { server, bot, ai, behavior, app } = S
+  const { server, app } = S
+  const { bot, ai, behavior } = view()
   $('lan').checked = !!server.lan
-  $('host').value = server.host; $('port').value = server.port; $('version').value = server.version || 'auto'; $('auth').value = bot.auth || 'offline'
+  $('host').value = server.host; $('port').value = server.port; $('version').value = server.version || 'auto'; $('viewDistance').value = String(server.viewDistance ?? 12); $('auth').value = bot.auth || 'offline'
   $('username').value = bot.username; $('owner').value = bot.owner; $('obeyOthers').checked = bot.obeyOthers
   const models = ai.models || {}
   const keys = ai.keys || {}
@@ -165,6 +232,7 @@ function fill () {
   $('statusMessages').checked = behavior.statusMessages !== false
   for (const k of ['replant', 'selfDefense', 'itemMessages']) $(k).checked = behavior[k] !== false
   $('idleWork').checked = behavior.idleWork !== false
+  $('antiIdle').checked = behavior.antiIdle === true
   $('leashFar').value = behavior.leashFar || 100
   $('checkpointEvery').value = behavior.checkpointEvery || 1
   $('auto-join').checked = !!app.autoJoin
@@ -176,7 +244,7 @@ function fill () {
   $('devMode').checked = !!app.devMode
   $('viewRefreshMs').value = String(app.viewRefreshMs || 3000)
   $('webView').checked = app.webView !== false; $('viewPort').value = app.viewPort || 3007; $('viewPort-show').textContent = app.viewPort || 3007
-  showProvider(); showLan()
+  showProvider(); showLan(); renderTeam()
   refreshModels(models.ollama || ai.model)
   updateAiCard()
 }
@@ -184,14 +252,30 @@ function fill () {
 function showLan () { $('server-fields').classList.toggle('dim', chk('lan')); $('lan-row').classList.toggle('hidden', !chk('lan')) }
 $('lan').onchange = showLan
 
+// 3.5: zbiera formularz; przy edycji ustawień dodatkowego bota (osobne ustawienia) AI, zachowanie i jego imiona
+// trafiają do team.bots[n].settings, a ustawienia głównego zostają bez zmian
 function collect () {
+  const raw = collectRaw()
+  if (!$('team-list')) return raw
+  const t = readTeam(); raw.team = t
+  // po pozycji na liście, nie po nicku – zmiana nicku edytowanego bota nie może przepisać jego ustawień na głównego
+  const idx = EDIT && t.sameSettings === false ? teamOf(S).bots.findIndex(x => x.username === EDIT) : -1
+  const b = idx >= 0 ? t.bots[idx] : null
+  if (b) {
+    EDIT = b.username
+    b.settings = { ai: raw.ai, behavior: raw.behavior }; b.aliases = raw.bot.aliases
+    raw.ai = S.ai; raw.behavior = S.behavior; raw.bot = { ...raw.bot, aliases: S.bot.aliases }
+  }
+  return raw
+}
+function collectRaw () {
   const p = provider()
   const models = { ...(S.ai.models || {}), ollama: $('ollamaModel').value || (S.ai.models || {}).ollama, anthropic: val('model-anthropic'), openai: val('model-openai') }
   const keys = { anthropic: val('apiKey-anthropic'), openai: val('apiKey-openai') }
   const fbp = $('fb-provider').value
   return {
     ...S,
-    server: { host: val('host'), port: num('port') || 25565, version: $('version').value || 'auto', lan: chk('lan') },
+    server: { host: val('host'), port: num('port') || 25565, version: $('version').value || 'auto', lan: chk('lan'), viewDistance: Number.isFinite(Number($('viewDistance').value)) ? Number($('viewDistance').value) : 12 },
     bot: { ...S.bot, username: val('username') || 'Craftmate', owner: val('owner'), obeyOthers: chk('obeyOthers'), auth: $('auth').value, aliases: list('aliases') },
     ai: {
       ...S.ai, provider: p, models, keys,
@@ -205,7 +289,7 @@ function collect () {
     },
     behavior: {
       ...S.behavior, noPrefixOwner: chk('noPrefixOwner'), ignorePlayers: list('ignorePlayers'),
-      whisper: chk('whisper'), alertsPublic: chk('alertsPublic'), statusMessages: chk('statusMessages'), idleWork: chk('idleWork'), replant: chk('replant'), selfDefense: chk('selfDefense'), itemMessages: chk('itemMessages'), leashFar: num('leashFar') || 100, checkpointEvery: Math.max(1, Math.min(20, num('checkpointEvery') || 1))
+      whisper: chk('whisper'), alertsPublic: chk('alertsPublic'), statusMessages: chk('statusMessages'), idleWork: chk('idleWork'), antiIdle: chk('antiIdle'), replant: chk('replant'), selfDefense: chk('selfDefense'), itemMessages: chk('itemMessages'), leashFar: num('leashFar') || 100, checkpointEvery: Math.max(1, Math.min(20, num('checkpointEvery') || 1))
     },
     app: { ...S.app, ...readLook(), updateChannel: val('updateChannel') || 'auto', autoJoin: chk('auto-join'), updateRepo: val('updateRepo'), autoUpdate: chk('autoUpdate'), devMode: chk('devMode'), webView: chk('webView'), viewPort: num('viewPort') || 3007, viewRefreshMs: num('viewRefreshMs') || 3000 }
   }
@@ -397,8 +481,10 @@ function showPerformance () {
   }
 }
 $('perf').ontoggle = showPerformance
+const chunks = (n) => n + (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' chunki' : ' chunków')
 function renderStatus (s) {
   perf = s.performance
+  renderTeamCard(s.team)
   showPerformance()
   const statusKey = JSON.stringify({ ...s, performance: undefined })
   if (statusKey === lastStatus) return
@@ -409,7 +495,13 @@ function renderStatus (s) {
   $('bot-detail').textContent = s.state === 'online'
     ? `❤ ${s.health}/20 · 🍗 ${s.food}/20 · ${s.pos}`
     : s.state === 'watching' ? (S && S.server.lan ? 'Dołączy, gdy otworzysz świat w sieci LAN' : `Dołączy, gdy ${S ? S.bot.owner : 'właściciel'} wejdzie na serwer`) : '—'
+  // 3.5: powód ostatniego rozłączenia (i co bot z tym robi) – widać od razu, bez szukania w dzienniku
+  const lk0 = s.lastKick
+  const fresh = lk0 && Date.now() - lk0.t < 3600000 && lk0.why
+  $('bot-kick').textContent = fresh ? `Ostatnie rozłączenie (${new Date(lk0.t).toTimeString().slice(0, 5)}): ${lk0.why}` : ''
+  $('bot-kick-fix').textContent = fresh && lk0.fix ? 'Co robię: ' + lk0.fix : ''
   renderTasks(s.todo || [])
+  $('view-now').textContent = s.view && s.view.server ? (s.view.chosen && s.view.chosen > s.view.server ? `Teraz: ${chunks(s.view.used)} – serwer pozwala na ${s.view.server}` : `Teraz: ${chunks(s.view.used)} (serwer pozwala na ${s.view.server})`) : ''
   // paski życia i głodu, etap gry, lekcje
   const online = s.state === 'online'
   $('bot-bars').classList.toggle('hidden', !online)
@@ -441,13 +533,13 @@ function renderStatus (s) {
     $('ai-detail').textContent = m.thinking ? 'myśli…' : (m.claudeListening ? 'przez folder-most' : m.thinker && m.ready === false ? m.readyWhy : m.thinker ? (S.ai.provider === 'claude-app' ? 'zapasowy: ' + ((S.ai.fallback || {}).model || '') : S.ai.model || '') : S.ai.provider === 'claude-app' ? 'otwórz czat w aplikacji Claude' : '—')
   }
   if (s.code) showCode(s.code)
-  const key = JSON.stringify([s.doing, s.step, s.job, s.queue, s.lastFail, s.places, s.buildings, s.world])
+  const key = JSON.stringify([s.doing, s.step, s.paused, s.job, s.queue, s.lastFail, s.places, s.buildings, s.world])
   if (key === lastPanel) return
   lastPanel = key
   $('world-key').textContent = s.world || ''
   if (s.state !== 'online') { $('doing').textContent = '—'; $('doing-detail').textContent = '—'; $('queue').innerHTML = ''; return }
   $('doing').textContent = esc(s.doing)
-  $('doing-detail').textContent = [s.step, s.job ? `dla: ${s.job.for}` + (s.job.progress ? ` · ${s.job.progress}` : '') : '', s.lastFail ? `ostatnio nie wyszło: ${s.lastFail.label} – ${s.lastFail.why}` : ''].filter(Boolean).join(' · ') || '—'
+  $('doing-detail').textContent = [s.step, (s.paused || []).length ? 'wstrzymane: ' + s.paused.join(', ') : '', s.job ? `dla: ${s.job.for}` + (s.job.progress ? ` · ${s.job.progress}` : '') : '', s.lastFail ? `ostatnio nie wyszło: ${s.lastFail.label} – ${s.lastFail.why}` : ''].filter(Boolean).join(' · ') || '—'
   const q = $('queue'); q.innerHTML = ''
   for (const j of s.queue || []) li(q, `${j.label} [${j.status}]`)
   const P = s.places || {}
@@ -531,7 +623,22 @@ $('btn-dev-open').onclick = () => claude.invoke('dev:open')
 // formularze zgłoszeń na GitHubie: wersja i system wpisują się same (pola formularza po id)
 const ghRepo = () => (S && S.app.updateRepo) || 'piotrekkulik2014-byte/craftmate'
 const OS = /Mac/i.test(navigator.platform) ? 'macOS' : /Win/i.test(navigator.platform) ? 'Windows' : 'Linux'
-document.querySelectorAll('.gh-form').forEach(b => { b.onclick = () => { const q = new URLSearchParams({ template: b.dataset.form }); if (b.dataset.form === '1-blad.yml') { q.set('wersja', codeVersion || ''); q.set('system', OS); if (perf) q.set('pliki', 'RAM procesu ' + perf.rss + ' MiB\n' + perf.rows.map(r => r.name + ' ' + r.rate + ' ms/s, max ' + r.peak).join('\n')) } claude.openUrl(`https://github.com/${ghRepo()}/issues/new?${q}`) } })
+// 3.5: „Zgłoś błąd” najpierw pakuje dziennik, zdarzenia, stan i zdjęcie (bez adresu serwera i kluczy) i pokazuje
+// paczkę w Finderze – wystarczy ją przeciągnąć do formularza
+document.querySelectorAll('.gh-form').forEach(b => {
+  b.onclick = async () => {
+    const q = new URLSearchParams({ template: b.dataset.form })
+    if (b.dataset.form === '1-blad.yml') {
+      q.set('wersja', codeVersion || ''); q.set('system', OS)
+      const pk = await claude.invoke('report:pack').catch(() => null)
+      const lines = []
+      if (pk && pk.ok) { lines.push('Przeciągnij tu paczkę ' + pk.name + ' (otworzyła się w Finderze).'); addLog('Paczka do zgłoszenia: ' + pk.path) }
+      if (perf) lines.push('RAM procesu ' + perf.rss + ' MiB', ...perf.rows.map(r => r.name + ' ' + r.rate + ' ms/s, max ' + r.peak))
+      if (lines.length) q.set('pliki', lines.join('\n'))
+    }
+    claude.openUrl(`https://github.com/${ghRepo()}/issues/new?${q}`)
+  }
+})
 $('btn-gh-issues').onclick = () => claude.openUrl(`https://github.com/${ghRepo()}/issues`)
 $('btn-bridge-files').onclick = () => claude.invoke('bridge:open')
 

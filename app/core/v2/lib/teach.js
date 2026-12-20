@@ -27,6 +27,15 @@ function createTeach (ctx) {
   const WZ = path.join(store.dir, 'wzory'); fs.mkdirSync(WZ, { recursive: true })
   const marks = {}
   const save = () => store.mark('wiedza')
+  // 3.4.1 (#42): uczyć i zapominać może tylko właściciel; nazwa nie może zasłonić wbudowanego polecenia
+  const notOwner = () => ctx._asker && !U.isOwner(ctx._asker)
+  const learn = (name, text, say) => {
+    if (notOwner()) return 'Nowych komend uczy mnie tylko właściciel.'
+    const k = norm(name)
+    if (ctx.commands && ctx.commands.isCommand && ctx.commands.isCommand(k)) return `„${k}” to już moje polecenie – wybierz inną nazwę.`
+    K.macros[k] = text.split(/;|,? potem |,? następnie /i).map(s => s.trim()).filter(Boolean); save()
+    return say(k, K.macros[k])
+  }
   const ownerSpot = () => { const o = ctx.ownerPos(); return (o ? o.pos : bot.entity.position).floored() }
 
   function scan (name, a, b) {
@@ -88,9 +97,9 @@ function createTeach (ctx) {
   try { refresh() } catch (e) {}
 
   const RULES = [
-    [/^(zapami[ęe]taj|pami[ęe]taj),? ?(,|:)? ?(że|ze)? (.+)$/iu, (m) => { if (/^miejsce /i.test(m[4])) return false; K.facts.push({ text: m[4].trim(), t: Date.now() }); if (K.facts.length > 200) K.facts.shift(); save(); return 'Zapamiętane.' }],
-    [/^naucz si[ęe] (.+?): (.+)$/iu, (m) => { K.macros[norm(m[1])] = m[2].split(/;|,? potem |,? następnie /i).map(s => s.trim()).filter(Boolean); save(); return `Nauczyłem się „${norm(m[1])}” (${K.macros[norm(m[1])].length} kroków).` }],
-    [/^jak powiem (.+?),? to (.+)$/iu, (m) => { K.macros[norm(m[1])] = m[2].split(/;|,? potem |,? następnie /i).map(s => s.trim()).filter(Boolean); save(); return `OK — na „${norm(m[1])}” zrobię: ${K.macros[norm(m[1])].join(' → ')}.` }],
+    [/^(zapami[ęe]taj|pami[ęe]taj),? ?(,|:)? ?(że|ze)? (.+)$/iu, (m) => { if (/^miejsce /i.test(m[4])) return false; if (notOwner()) return 'Zapamiętuję tylko to, co mówi właściciel.'; K.facts.push({ text: m[4].trim(), t: Date.now() }); if (K.facts.length > 200) K.facts.shift(); save(); return 'Zapamiętane.' }],
+    [/^naucz si[ęe] (.+?): (.+)$/iu, (m) => learn(m[1], m[2], (k, st) => `Nauczyłem się „${k}” (${st.length} kroków).`)],
+    [/^jak powiem (.+?),? to (.+)$/iu, (m) => learn(m[1], m[2], (k, st) => `OK — na „${k}” zrobię: ${st.join(' → ')}.`)],
     [/^r[óo]g ([12])$/iu, (m) => { marks[m[1]] = ownerSpot(); return `Róg ${m[1]}: ${U.fmt(marks[m[1]])}.` }],
     [/^zapisz wz[óo]r (.+?)( wysoko[śs][ćc] (\d+))?$/iu, (m) => {
       if (!marks[1] || !marks[2]) return 'Najpierw zaznacz rogi: stań w jednym i napisz „róg 1”, potem w drugim „róg 2”.'
@@ -106,6 +115,7 @@ function createTeach (ctx) {
       return p.length ? p.join(' | ') : false
     }],
     [/^zapomnij (o )?(.+)$/iu, (m) => {
+      if (notOwner()) return 'Zapominam tylko na prośbę właściciela.'
       const k = norm(m[2]); const out = []
       if (K.macros[k]) { delete K.macros[k]; out.push('komendę') }
       if (K.schem[k]) { delete K.schem[k]; out.push('wzór') }
@@ -125,7 +135,8 @@ function createTeach (ctx) {
   return {
     handle (text) {
       const t = norm(text)
-      if (K.macros[t]) { brain.add('macro', { name: t, steps: K.macros[t] }, { by: 'bot-local' }); return { handled: true, reply: null } }
+      // kroki makra wykonują się z uprawnieniami tego, kto je wywołał (nie zawsze właściciela)
+      if (K.macros[t]) { brain.add('macro', { name: t, steps: K.macros[t], asker: ctx._asker || null }, { by: 'bot-local', for: ctx._asker || undefined }); return { handled: true, reply: null } }
       for (const [re, fn] of RULES) { const m = re.exec(String(text).trim()); if (!m) continue; const r = fn(m); if (r === false) continue; if (r) chat.say(r); return { handled: true, reply: r } }
       return { handled: false }
     },
@@ -137,15 +148,20 @@ function createTeach (ctx) {
         label: (a) => 'robię „' + a.name + '”',
         run: async (c, job, sig) => {
           const steps = job.args.steps; let i = job.cp.i || 0
+          // poczekaj, aż zadania dodane przez krok się skończą
+          const waitFor = async (ids) => { const t0 = Date.now(); while (ids.some(id => !c.brain.history(80).find(h => h.id === id)) && Date.now() - t0 < 20 * 60000) await U.wait(sig, 1000) }
+          // 3.4.1 (#47): dodane zadanie wyprzedza makro – po wznowieniu czekamy na nie, zamiast wykonywać ten sam krok jeszcze raz
+          if (job.cp.wait && job.cp.wait.length) { await waitFor(job.cp.wait); job.cp.wait = [] }
           for (; i < steps.length; i++) {
-            U.check(sig); job.cp.i = i; job.progress = `${i + 1}/${steps.length}`
+            U.check(sig); job.progress = `${i + 1}/${steps.length}`
             const before = new Set(c.brain.jobs().map(j => j.id))
-            const r = c.commands.handle(steps[i])
+            const prev = c._asker; c._asker = job.args.asker || null
+            let r
+            try { r = c.commands.handle(steps[i]) } finally { c._asker = prev }
+            const added = c.brain.jobs().filter(j => !before.has(j.id)).map(j => j.id)
+            job.cp.i = i + 1; job.cp.wait = added
             if (!r.handled) { U.emit('chat', { player: c.ownerName(), text: steps[i], from_macro: job.args.name, handled: false, state: c.brain.brief() }); continue }
-            // poczekaj, aż zadanie dodane przez ten krok się skończy
-            const added = c.brain.jobs().filter(j => !before.has(j.id))
-            const t0 = Date.now()
-            while (added.some(j => !c.brain.history(80).find(h => h.id === j.id)) && Date.now() - t0 < 20 * 60000) await U.wait(sig, 1000)
+            await waitFor(added); job.cp.wait = []
           }
           return { ok: true }
         }

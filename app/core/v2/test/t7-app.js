@@ -115,8 +115,9 @@ const wh = () => bot._whispers || []
     stop()
   })
 
-  await T('poprawki bibliotek nałożone w pamięci (5 plików)', () => {
-    require('mineflayer'); assert.strictEqual(require('../lib/patches').applied.size, 5)
+  await T('poprawki bibliotek nałożone w pamięci (7 plików, w tym bez światła bloków i z danymi gry raz na wersję)', () => {
+    require('mineflayer'); const { applied } = require('../lib/patches')
+    assert.strictEqual(applied.size, 7); assert.ok(applied.has('mineflayer/lib/plugins/blocks.js'))
   })
 
   await T('3.2.5: „słyszę, myślę” przychodzi zawsze, gdy pytanie idzie do AI – inna wiadomość bota go nie kasuje', async () => {

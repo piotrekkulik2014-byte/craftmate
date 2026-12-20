@@ -43,6 +43,8 @@
         <div class="card-title">Bot</div>
         <div class="big" id="bot-state">Offline</div>
         <div class="muted" id="bot-detail">—</div>
+        <div class="muted small" id="bot-kick"></div>
+        <div class="muted small" id="bot-kick-fix"></div>
         <div class="bars hidden" id="bot-bars">
           <div class="bar hp"><span id="bar-hp"></span></div>
           <div class="bar food"><span id="bar-food"></span></div>
@@ -52,6 +54,11 @@
           <button id="btn-stop">Wyjdź</button>
         </div>
         <label class="switch"><input type="checkbox" id="auto-join"><span></span> Dołączaj sam, gdy wejdę na serwer</label>
+      </div>
+      <div class="card hidden" id="team-card">
+        <div class="card-title">Drużyna</div>
+        <ul class="mini" id="team-bots"></ul>
+        <div class="muted small" id="team-friends"></div>
       </div>
       <div class="card">
         <div class="card-title">Serwer</div>
@@ -145,6 +152,7 @@
   <!-- MODEL -->
   <section class="tab" id="tab-model">
 <header class="page"><div class="page-ic"><svg class="ic"><use href="#i-brain"></use></svg></div><div><h1>Model AI</h1><p class="muted">Kto myśli za bota</p></div></header>
+<p class="muted hint team-editing hidden"></p>
 <div class="providers">
 <label class="prov"><input name="provider" type="radio" value="ollama"/><div><b>Lokalny (Ollama)</b><small>Gemma, Qwen, Llama… za darmo, offline</small></div></label>
 <label class="prov"><input name="provider" type="radio" value="claude-app"/><div><b>Aplikacja Claude <span class="badge">polecane</span></b><small>Twoja subskrypcja, bez klucza API</small></div></label>
@@ -239,6 +247,9 @@
 <label class="field"><em class="f-name">Port</em><input id="port" placeholder="25565" type="number"/></label>
 </div>
         <label class="field"><em class="f-name">Wersja Minecrafta</em><select id="version"><option value="auto">automatycznie (wykryj z serwera)</option><option value="26.1.2">26.1.2</option><option value="26.1">26.1</option><option value="1.21.11">1.21.11</option><option value="1.21.8">1.21.8</option><option value="1.21.4">1.21.4</option><option value="1.21.1">1.21.1</option><option value="1.20.6">1.20.6</option><option value="1.20.4">1.20.4</option><option value="1.20.1">1.20.1</option><option value="1.19.4">1.19.4</option><option value="1.18.2">1.18.2</option><option value="1.16.5">1.16.5</option><option value="1.12.2">1.12.2</option><option value="1.8.9">1.8.9</option></select></label>
+        <label class="field"><em class="f-name">Zasięg widzenia bota</em><select id="viewDistance"><option value="0">jak serwer (tyle, ile pozwala)</option><option value="32">32 chunki (bardzo dużo pamięci)</option><option value="24">24 chunki</option><option value="20">20 chunków</option><option value="16">16 chunków</option><option value="12">12 chunków (domyślnie)</option><option value="10">10 chunków</option><option value="8">8 chunków</option><option value="6">6 chunków (mniej pamięci)</option><option value="4">4 chunki (najmniej pamięci)</option></select></label>
+        <p class="muted hint">Mniej chunków = mniej pamięci (przy 6 ok. 20 MB) i mniej danych z serwera, ale bot widzi i szuka materiałów bliżej. Więcej, niż pozwala serwer, nie dostanie – wtedy bot bierze zasięg serwera. Działa od razu, bez ponownego łączenia.</p>
+        <p class="muted hint" id="view-now"></p>
       </div></div>
     </div>
 <div class="form show section">
@@ -253,6 +264,7 @@
   <!-- ZACHOWANIE -->
   <section class="tab" id="tab-behavior">
 <header class="page"><div class="page-ic"><svg class="ic"><use href="#i-bot"></use></svg></div><div><h1>Bot</h1><p class="muted">Kim jest, jak rozmawia, co robi sam i jak się broni</p></div></header>
+<p class="muted hint team-editing hidden"></p>
 <div class="form show">
       <div class="group"><h3 class="group-title">Kim jest</h3>
       <div class="group-body">
@@ -263,6 +275,15 @@
         <p class="muted hint">Bot reaguje na swoją nazwę i te imiona w dowolnym miejscu zdania („hej Crafti, zbierz drewno”, „chodź Crafti”), na „!” na początku i na szept /msg.</p>
         <label class="switch field tg-row"><input id="noPrefixOwner" type="checkbox"/><span></span><em class="f-name">Rozmawiam z botem „tak o” – moje wiadomości bez imienia też są do niego</em></label>
         <label class="field"><em class="f-name">Ignoruj tych graczy/boty (po przecinku)</em><input id="ignorePlayers" placeholder="np. Pomocnik, InnyBot"/></label>
+      </div></div>
+      <div class="group"><h3 class="group-title">Drużyna botów</h3>
+      <div class="group-body">
+        <p class="muted hint">Kilka botów naraz na tym samym serwerze. Główny to ten wyżej; dodatkowe wchodzą razem z nim. „Razem” – pomaga głównemu (bierze część drewna i Ci je przynosi, idzie za Tobą, gdy główny idzie). „Osobno” – robi swoje i słucha tylko poleceń ze swoim imieniem. Do wszystkich naraz: „wszyscy …”.</p>
+        <div id="team-list"></div>
+        <div class="row"><button type="button" id="team-add">Dodaj bota</button><span class="muted" id="team-note"></span></div>
+        <label class="switch field tg-row"><input id="team-same" type="checkbox"/><span></span><em class="f-name">Takie same ustawienia dla wszystkich botów (wyłącz, żeby każdy miał własne AI i zachowanie)</em></label>
+        <label class="field" id="team-edit-row"><em class="f-name">Ustawienia AI i zachowania dla</em><select id="team-edit"></select></label>
+        <label class="switch field tg-row"><input id="team-greet" type="checkbox"/><span></span><em class="f-name">Przedstawiaj się innym botom Craftmate na serwerze (współpraca z botami innych graczy)</em></label>
       </div></div>
       <div class="group"><h3 class="group-title">Charakter</h3>
       <div class="group-body">
@@ -278,6 +299,7 @@
       <div class="group"><h3 class="group-title">Praca</h3>
       <div class="group-body">
         <label class="switch field tg-row"><input id="idleWork" type="checkbox"/><span></span><em class="f-name">Bez zadań robi coś pożytecznego (lista, chleb, farma, skrzynia, dom, drewno)</em></label>
+        <label class="switch field tg-row"><input id="antiIdle" type="checkbox"/><span></span><em class="f-name">Gdy serwer wyrzuca za bezczynność, rusz się co kilka minut (część serwerów tego zabrania)</em></label>
         <label class="switch field tg-row"><input id="replant" type="checkbox"/><span></span><em class="f-name">Sadzi drzewa w miejsce ściętych</em></label>
         <label class="switch field tg-row"><input id="itemMessages" type="checkbox"/><span></span><em class="f-name">Mówi, co podniósł („+10 białej wełny”) i dziękuje za rzeczy od gracza</em></label>
         <label class="field"><em class="f-name">Wraca bliżej ciebie, gdy odejdzie dalej niż (bloków)</em><input id="leashFar" max="500" min="20" type="number"/></label>

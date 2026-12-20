@@ -18,8 +18,16 @@ function fake (reply) { const calls = []; global.fetch = async (url, o) => { if 
   })
   await T('OpenAI: reasoning_effort; Ollama: think', async () => {
     let calls = fake({ choices: [{ message: { content: okJson } }] })
-    await models.ask({ ai: { provider: 'openai', model: 'x', thinking: { enabled: true, level: 'high' } } }, [{ role: 'user', content: 'u' }])
+    await models.ask({ ai: { provider: 'openai', model: 'o4-mini', thinking: { enabled: true, level: 'high' } } }, [{ role: 'user', content: 'u' }])
     assert.strictEqual(calls[0].body.reasoning_effort, 'high')
+    // 3.4.0 (#30): zwykły model OpenAI – bez reasoning_effort (inaczej 400), z temperaturą
+    calls = fake({ choices: [{ message: { content: okJson } }] })
+    await models.ask({ ai: { provider: 'openai', model: 'gpt-4o-mini', thinking: { enabled: true, level: 'high' } } }, [{ role: 'user', content: 'u' }])
+    assert.strictEqual(calls[0].body.reasoning_effort, undefined); assert.strictEqual(calls[0].body.temperature, 0.3)
+    // inny dostawca zgodny z OpenAI odrzuca reasoning_effort → druga próba bez niego
+    calls = fake((url) => calls.length === 1 ? { ok: false, status: 400, text: async () => '{"error":{"message":"Unrecognized request argument supplied: reasoning_effort"}}' } : { ok: true, json: async () => ({ choices: [{ message: { content: okJson } }] }) })
+    await models.ask({ ai: { provider: 'openai', baseUrl: 'https://inny.example/v1', model: 'cokolwiek', thinking: { enabled: true } } }, [{ role: 'user', content: 'u' }])
+    assert.strictEqual(calls.length, 2); assert.strictEqual(calls[1].body.reasoning_effort, undefined)
     calls = fake({ message: { content: okJson } })
     await models.ask({ ai: { provider: 'ollama', model: 'x', thinking: { enabled: true, level: 'high' } } }, [{ role: 'user', content: 'u' }])
     assert.strictEqual(calls[0].body.think, 'high')

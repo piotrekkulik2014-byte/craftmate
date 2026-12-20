@@ -4,9 +4,175 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: aktualizacja
-wersja: 3.3.0
+wersja: 3.5.0
 
-# Co nowego – Craftmate 3.3.0
+# Co nowego – Craftmate 3.5.0
+Wszystko z kanału jasdeverp (wersje 3.3.1–3.5.0, autor: Jaś) trafia do głównej wersji. Dzięki, Jaś!
+- Szybciej i lżej: szukanie drogi zużywa ok. połowę mniej procesora, mniej zacięć i ok. 20–25% mniej pamięci;
+  zasięg widzenia bota do wyboru; aplikacja mniejsza o ok. 15%
+- Drużyna: do 5 botów z jednej aplikacji (razem albo osobno); boty Craftmate innych graczy to „kumple”
+- Niezawodność: rozłączenia po uśpieniu Maca, wyjście z dołu bez sufitu, status zgodny z tym, co bot robi,
+  powód ostatniego rozłączenia, „Zgłoś problem” (paczka bez adresu serwera i kluczy)
+- Kilkadziesiąt poprawek: czat i polecenia, Claude API, drzewa, jedzenie z bloków, kopanie rud, lawa, budowa, makra
+- Wydanie powstaje tylko wtedy, gdy bot przejdzie test na prawdziwym serwerze
+
+Zmiany przy łączeniu z główną wersją:
+- „Tak / nie” działa w każdej formie: „ok”, „jasne”, „spoko”, „tak 👍”, „nie trzeba”… – i na pytania zadań,
+  i na pytania AI (AI dostaje wtedy swoje pytanie razem z odpowiedzią)
+- Akacja: bot może ją ściąć, ale najpierw się upewnia, czy na pewno chcesz najbrzydsze drewno w grze. Na „nie” zbiera
+  dalej bez akacji. Sam z siebie akacji nie tnie
+- Dom: gdy nie powiesz, z jakiego drewna, bot pyta, czy pasuje mu wybrany gatunek (np. brzoza), zanim zacznie budować
+- Ruszanie się przeciw wyrzucaniu za bezczynność i powitanie botów na czacie publicznym są teraz wyłączone –
+  włączysz je w ustawieniach (część serwerów tego zabrania)
+- Brak tłumaczenia na wybrany język → angielski zamiast polskiego; nieznany język systemu → angielski
+- Wydania mają już tylko pliki Craftmate (bez kopii pod starą nazwą)
+- Nowy plan do 4.0: 3.6 strona Craftmate na GitHubie, 3.6.5 Instinct++, 3.7 Windows, 3.8 tryb prosty i ekspercki
+  oraz rój botów (eksperyment), 3.9 ostatnie funkcje, a potem już tylko poprawki; 4.0 – publiczna beta
+
+# Szczegóły – Craftmate 3.5.0 na kanale jasdeverp (autor: Jaś)
+- Kilka botów naraz: w zakładce Bot → „Drużyna botów” dodajesz dodatkowe boty (do 4). Wchodzą na serwer razem
+  z głównym i wychodzą z nim. Każdy ma własny dziennik i pamięć
+- Tryb „razem”: pomocnik bierze część drewna, o które prosisz głównego, i Ci je przynosi; „chodź”, „stop”,
+  „śpij” robi razem z głównym. Tryb „osobno”: robi swoje i słucha tylko poleceń ze swoim imieniem
+- Kto odpowiada: bez imienia – główny, z imieniem – ten bot, „wszyscy …” – każdy. Boty z drużyny się nie atakują,
+  nie biorą tego samego drzewa i nie ruszają bloków postawionych przez siebie nawzajem
+- Przełącznik „takie same ustawienia dla wszystkich botów”: wyłącz, a każdy bot ma własne AI i zachowanie
+  (wybierasz, czyje ustawienia edytujesz)
+- Boty Craftmate innych graczy: przedstawiają się sobie na czacie, są „kumplami” – nie atakują się, nie biorą się
+  za właściciela, nie wykonują swoich poleceń i nie niszczą swoich bloków
+- Panel: karta „Drużyna” ze stanem każdego bota i listą kumpli
+- Niezawodność: wyjście z dołu bez sufitu (sucho albo woda przy nogach) po schodach; powód ostatniego rozłączenia
+  i co bot z tym robi (np. przy wyrzuceniu za bezczynność rusza się co kilka minut, przy duplikacie logowania
+  przestaje się łączyć); status zawsze pokazuje to, co bot naprawdę robi (i co wstrzymał)
+- „Zgłoś problem” robi paczkę z dziennikiem, zdarzeniami, stanem i zdjęciem (bez adresu serwera i kluczy)
+  i pokazuje ją w Finderze – przeciągasz do zgłoszenia
+- Sprzątanie bloków roboczych także daleko od bazy i kamienie z rusztowań w budowlach
+
+# Wcześniej – Craftmate 3.4.6 (kanał jasdeverp, autor: Jaś)
+- Kopanie rud: przedmiot z rudy (np. węgiel) wypadły w dziurze w ścianie bot wykopuje i podnosi – wcześniej mówił
+  „wykopałem”, a w plecaku nic nie było (#83)
+- Ruda wysoko w ścianie: gdy nie ma gdzie stanąć, bot dochodzi z kopaniem i podbudową (tylko na Twoje polecenie,
+  z dala od budowli) (#84)
+
+# Wcześniej – Craftmate 3.4.5 (kanał jasdeverp, autor: Jaś)
+- Jedzenie z bloków: snopki siana (→ pszenica → chleb), arbuzy, świecące jagody – obok słodkich jagód i upraw. Snopek
+  albo pszenica w plecaku to też jedzenie (bot piecze chleb, zamiast iść polować). Siana postawionego przez gracza
+  albo z budowli nie bierze (#80)
+- Głodny bot wybiera to, co łatwiej zdobyć: blok z jedzeniem (do 64, potem do 128 bloków) zawsze przed zwierzęciem (#81)
+
+# Wcześniej – Craftmate 3.4.4 (kanał jasdeverp, autor: Jaś)
+- Kamień pod ziemią: bot przekopuje się do niego bezpiecznymi schodami (lawa i woda przerywają), zamiast „wokół celu
+  nie ma gdzie stanąć”. Tylko w zadaniu od Ciebie i nie przy budowlach – sam z siebie dalej nie kopie w dół (#77)
+- „Przekop się przez ziemię”: bot wykopuje też blok pod stopami, gdy pod nim jest twardy grunt – wcześniej
+  poddawał się po kilku blokach („wykopałem 6, nie wyszło 9”) (#78)
+
+# Wcześniej – Craftmate 3.4.3 (kanał jasdeverp, autor: Jaś)
+- Drewno z najbliższego drzewa: na sawannie bot tnie akacje obok siebie, zamiast iść do lasu z pamięci i szukać drzew
+  setki bloków dalej. Akacja, brzoza i rzadkie gatunki to już tylko lekka preferencja; „zbierz dąb” dalej = same dęby (#74)
+- Po przerwie na jedzenie albo walkę bot najpierw podnosi kłody ściętego drzewa – wcześniej zostawały na ziemi,
+  licznik stał na 0/8, a bot szedł szukać kolejnego lasu (#75)
+
+# Wcześniej – Craftmate 3.4.1 (kanał jasdeverp, autor: Jaś)
+Same poprawki: 32 zgłoszenia z listy błędów (#41–#71, #73), znalezionych przy przeglądzie 3.4.0 – także błędy na styku
+modułów (myślenie ↔ zadania, walka ↔ odruchy, aplikacja ↔ bot).
+- Świat w nowszym Minecrafcie (np. 26.4.1): zamiast łączyć się w kółko z błędem „Unsupported protocol version”, bot
+  od razu pisze, że umie grać najwyżej w 26.1.2 i jak otworzyć świat w tej wersji (#73)
+- Claude API działa z obecnymi modelami (domyślny claude-haiku-5-5 dostawał błąd 400 przy każdym pytaniu): bez
+  temperatury, „myślenie” = adaptive + effort; OpenAI o3/o4-mini/gpt-5 bez „myślenia” też bez błędu (#44)
+- Tylko właściciel: odpowiada „tak/nie” na „Na pewno?” (spalenie, rozbiórka) (#41), uczy i każe zapominać komendy,
+  miejsca i fakty; makro nie zasłoni wbudowanego polecenia (np. „stop”), a kroki makra mają uprawnienia tego, kto je
+  wywołał (#42)
+- Po zabiciu bota: „no jasne, oddam”, „nie ma sprawy”, „nie no, oddam” to zgoda, nie powód do ataku; bot reaguje tylko,
+  gdy naprawdę poprosił o zwrot (#43)
+- Logowanie Microsoft, które się nie udało (kod wygasł, „Zatrzymaj” w trakcie), nie zawiesza bota na „Łączy…” (#45)
+- Ten sam świat pod nowym adresem: zapis ustawień i dodanie zadania nie przełączają już na pustą pamięć (#46)
+- Ustawienia zapisywane bezpiecznie (plik tymczasowy) – awaria w trakcie zapisu nie kasuje ustawień i kluczy (#54);
+  zapis ustawień w trakcie ponownego łączenia nie pokazuje złego stanu (#53); „praca w wolnym czasie” włącza się
+  i wyłącza od razu (#71)
+- Nick właściciela wpisany inną wielkością liter („piotrek” / „Piotrek”): bot chodzi za nim, dołącza i wychodzi razem
+  z nim (#69)
+- Makra: krok, który dodaje zadanie, nie powtarza się w kółko (#47); krok dla AI trafia do wbudowanego myślenia (#70)
+- Nether/End: bot nie kasuje swojego łóżka i nie idzie do bazy ze zwykłego świata – baza, łóżka i miejsca pamiętają
+  wymiar; łóżka nie stawia w Netherze (#49)
+- Walka: potwór przy dalekim właścicielu nie przerywa pracy co sekundę (#48); creaking omijany zamiast bitwy bez
+  końca (#50); przy 7–8 HP bot się wycofuje, zamiast stać przy zombie (#65); „atakuj zombie” po zabiciu celu przez
+  odruch to sukces, nie „nie widzę celu: 77” (#66); „atakuj mnie”, gdy bot Cię nie widzi, nie bije krowy (#68)
+- Czat: „chodź do kuźni” idzie do miejsca, „do mnie nie podchodź” nie włącza chodzenia, „czy to twoje łóżko?” nie
+  zmienia łóżka (#51); polecenie AI „idź do bazy” (sama nazwa miejsca) działa (#67)
+- Drewno i surowce: pełny plecak kończy zbieranie zamiast ścinać drzewa bez końca (#55); bot nie wraca w kółko do bloku,
+  do którego nie dochodzi (#59); drzewa w Netherze i namorzyny (#61)
+- Budowa: ponad 256 desek naraz – duże i wielkie domy (#56); fundament z jednego materiału, dom kończy się „gotowy” (#57);
+  stół/piec za ścianą → bot stawia własny (#62); klik w kowadło, lejek itp. nie zastępuje stawiania, szyba to nie
+  szkło (#63)
+- Schron w ziemi na noc zamyka się nad głową (#58); piec: szkło z piasku i czerwonego piasku, węgiel drzewny z samych
+  kłód (#60), pieczony królik (#64)
+- Dziennik po angielsku/niemiecku/hiszpańsku także dla nowych komunikatów (sen Maca, zasięg widzenia, restart) (#52)
+
+# Wcześniej – Craftmate 3.4.0 (kanał jasdeverp, autor: Jaś)
+Naprawione zgłoszenia z listy błędów (Issues): 17 w aplikacji, a #18 (test na serwerze w GitHub Actions) w osobnej
+poprawce budowania. Plan przesunięty o jedną wersję: Niezawodność → 3.5,
+Windows → 3.6, Instinct++ → 3.7; 4.0.0 bez zmian.
+- Rozłączenia „client timed out” to był sen Maca (zamknięta klapa, uśpienie po bezczynności) – dzienniki pokazały
+  wybudzenie dokładnie w chwili rozłączenia. Gdy bot gra, Mac nie zasypia z bezczynności; po wybudzeniu bot od razu
+  łączy się od nowa, a dziennik pisze „Dlaczego: …” także przy takich rozłączeniach (#22)
+- „Zatrzymaj” działa przy auto-dołączaniu: bot nie wraca po 10 s, dopiero gdy wyjdziesz i wrócisz albo klikniesz „Dołącz” (#29)
+- Zmiana kanału aktualizacji działa także przy tym samym numerze wersji; zepsuta poprawka nie instaluje się w kółko (#28)
+- OpenAI z „myśleniem”: zwykłe modele (np. gpt-4o-mini) nie dostają już błędu 400 (#30)
+- Czat: „nie kop w dół” i „zrób schody do domu” to nie kopanie w dół (#25); pytanie „dom gotowy?” nie przerywa budowy (#26);
+  „opuszczam”, „przekazuję ci” nie znikają z wypowiedzi (#27); wyniki komend, /say, /me nie są pytaniami (#19);
+  szept komendą, którą serwer ma (/tell, /msg, /w…) (#23)
+- Budowa: okna z szyb albo barwionego szkła – dom kończy się „gotowy” (#31)
+- „jedz” przy pełnym głodzie: „Jestem najedzony” zamiast błędu „Food is full” (#32)
+- Walka: pościg i odwrót nie kopią przez ściany (#33); ucieczka do bazy nie prowadzi obok creepera (#34)
+- Drzwi zostawione otwarte za zasięgiem ręki: bot wraca je zamknąć, gdy jest wolny (#20)
+- Kto postawił blok: po machnięciu ręką gracza, nie po odległości właściciela – blok kolegi obok Ciebie nie jest Twój (#21)
+- Drzewa: drzewo, do którego nie da się dojść (np. na skarpie nad dołem z wodą), bot odpuszcza po 30 s bez postępu
+  i bierze inne; drzewa wysoko nad nim są „dalej” niż te obok; po nieudanej wspinaczce omija las na tej skarpie i nie
+  wraca w kółko do tego samego lasu z pamięci (#17). Wcześniej jedno takie drzewo zjadało całe zadanie – 0 kłód
+- Lawa: bot stojący przy brzegu jeziora lawy (ciało zahacza o lawę obok, choć pod nim jest powietrze) od razu z niej
+  wychodzi – także gdy wokół nie ma suchego miejsca (płynie do wody albo odchodzi od lawy). Trasy omijają brzeg lawy.
+  Wcześniej bot potrafił zginąć, stojąc w miejscu (znalezione przy sprawdzaniu #17 na prawdziwym serwerze)
+- Mniej pracy przy chodzeniu tam i z powrotem po znanych chunkach także po 10 min (#35)
+
+# Wcześniej – Craftmate 3.3.3 (kanał jasdeverp, autor: Jaś)
+- Świat LAN na tym samym Macu jest znowu widoczny: macOS potrafi po cichu blokować ogłoszenia LAN (Prywatność →
+  Sieć lokalna), więc „Szukaj światów LAN” i dołączanie pokazywały „nie widzę otwartego świata LAN”, chociaż świat był
+  otwarty. Teraz Craftmate pyta też wprost grę na tym komputerze (jak lista serwerów) – bez zgody na sieć lokalną
+- Gdy świata dalej nie widać, podpowiedź mówi, gdzie włączyć „Sieć lokalna” dla gry na innym komputerze
+
+# Wcześniej – Craftmate 3.3.2 (kanał jasdeverp, autor: Jaś)
+- Zasięg widzenia bota: więcej wyborów – 4, 6, 8, 10, 12 (domyślnie), 16, 20, 24, 32 chunki albo „jak serwer”
+- Bot nigdy nie prosi o więcej, niż pozwala serwer: np. ustawione 20, a serwer ma 16 → bot sam bierze 16
+  (sprawdzone na serwerze 26.1.2 z zasięgiem 10: ustawione 20 i 12 → 10). Gdy serwer zmieni zasięg w trakcie gry, bot też
+- Pod ustawieniem widać, ile chunków bot naprawdę ma teraz i na ile pozwala serwer
+
+# Wcześniej – Craftmate 3.3.1: numer kanału jasdeverp jak w main (to samo co 3.0.8)
+
+# Wcześniej – zasięg widzenia bota (kanał jasdeverp, autor: Jaś)
+- Serwer → „Zasięg widzenia bota”: daleko 12 chunków (domyślnie, jak dotąd), średnio 8, blisko 6. Mniej chunków = mniej
+  pamięci i mniej danych z serwera, ale bot widzi i szuka materiałów bliżej. Zmiana działa od razu, bez ponownego łączenia
+- Pomiar na serwerze 26.1.2 (zasięg serwera 10): przy 6 bot trzyma 213 chunków zamiast 473, RAM ok. 160 → 140 MB;
+  CPU bez wyraźnej zmiany
+
+# Wcześniej – mniejsza aplikacja (kanał jasdeverp, autor: Jaś)
+- Pobieranie pełnej aplikacji mniejsze o ok. 15% (ZIP 108 → 91 MB, po rozpakowaniu 305 → 252 MB): z Electrona usunięte
+  52 języki, których Craftmate nie ma (zostały polski, angielski, niemiecki, hiszpański), i programowa karta graficzna
+  SwiftShader (Craftmate nie używa grafiki 3D)
+- Przy języku „auto” i systemie w innym języku (np. francuskim) aplikacja włącza się po angielsku
+
+# Wcześniej – optymalizacja w akcjach (kanał jasdeverp, autor: Jaś)
+Pomiar na prawdziwym serwerze 26.1.2 (lokalnie, Apple Silicon, po 2 przebiegi przed i po):
+- Szukanie drogi zużywa o połowę mniej CPU: przy powrocie z daleka 80% → 38% rdzenia, przy ścinaniu drzew 78% → 34%,
+  w walce 31% → 8%. Bot sprawdzał każdy krok trasy, budując pełny blok (biom, światło); teraz bierze gotowy szablon
+  stanu bloku prosto z chunka (2–3× szybciej, ten sam wynik – pilnuje tego test) i liczy trasę najwyżej 15 ms na tick
+- Mniej zacięć: w akcjach przerwy w pracy bota (p99) ~50 ms → ~25 ms, więc ruch i walka są płynniejsze
+- Mniej RAM: ok. 20–25% (RSS ~220 MB → ~165 MB). Bot nie przechowuje już światła bloków (nigdzie go nie używał)
+- Migawki świata kompresowane w tle i szybciej; chunk widziany w ostatnich 10 min nie jest kopiowany od nowa;
+  spis znanych chunków zapisuje się co 30 s zamiast co 3 s
+- Fizyka nie wczytuje już danych gry od nowa 20 razy na sekundę
+- Postój bez zmian (już po 3.3.0 był lekki: ~0,65% rdzenia)
+
+# Wcześniej – Craftmate 3.3.0
 Optymalizacja – autor: jasdeverp (Jaś), PR #9. Dzięki!
 - Bot w spoczynku zużywa ok. 59% mniej CPU (pomiar na Apple Silicon, szczegóły w WYNIKI-3.3.md): jeden wspólny tick
   fizyki dla ruchu, walki i odruchów, mózg sprawdza rzadziej, gdy jest spokojnie, a most do Claude reaguje na pliki od razu

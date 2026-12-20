@@ -175,7 +175,9 @@ class Thinker {
   consider (ev) {
     if (!this.active() || this.c.dead) return
     const t = ev.type
-    if (t === 'chat' && !ev.handled && !ev.from_macro) return this.push({ kind: 'chat', ev, player: ev.player })
+    // 3.4.1 (#70): krok makra, którego bot nie zna, idzie do AI jak polecenie właściciela (wcześniej ginął po cichu,
+    // a wykonywała go tylko aplikacja Claude przez most – a gdy ona słucha, ten myśliciel i tak jest wyłączony)
+    if (t === 'chat' && !ev.handled) return this.push({ kind: 'chat', ev, player: ev.player })
     // porażka polecenia gracza (swoje zadania wracają jako job_done; rutyna bota nie zużywa modelu)
     if (t === 'think' && ev.job && ev.job.by === 'bot-local') {
       // 3.2.7: bot NIE prosi gracza o pomoc – przy powtarzającym się problemie każe modelowi wymyślić zupełnie inną drogę,

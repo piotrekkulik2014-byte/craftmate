@@ -6,7 +6,8 @@ const fs = require('fs')
 const path = require('path')
 const U = require('./util')
 
-const META = /(?<![\p{L}\d])(sonnet\p{L}*|haiku\p{L}*|opus\p{L}*|drugi\p{L}* m[óo]zg\p{L}*|m[óo]zg\p{L}*|model\p{L}* (ai|językow\p{L}*)|przekazuj[eę]|przekaza[łl]em)(?![\p{L}\d])/giu
+// 3.4.0 (#27): nazwy modeli tylko z ich końcówkami (Opusa, Sonnetem…) – „opuszczam” i zwykłe „przekazuję ci deski” zostają
+const META = /(?<![\p{L}\d])(sonnet(a|em|cie|owi|y|ów)?|haiku|opus(a|em|ie|owi|y|ów)?|drugi\p{L}* m[óo]zg\p{L}*|m[óo]zg\p{L}*|model\p{L}* (ai|językow\p{L}*)|(przekazuj[eę]|przekaza[łl]em)(?!\s+(ci|tobie|ciebie|mu|jej|wam|im|\d)(?![\p{L}\d])))(?![\p{L}\d])/giu
 
 function createChat (bot, store, opts) {
   opts = opts || {}
@@ -18,6 +19,17 @@ function createChat (bot, store, opts) {
   let last = { text: null, t: 0 }
   const talk = store.get('rozmowa', () => ({ lines: [] }))
   C.replyTo = null // komu odpowiadać szeptem (ostatni, kto pisał do bota)
+  // 3.4.0 (#23): szept komendą, którą serwer naprawdę ma (lista komend z pakietu declare_commands) –
+  // na serwerach z wtyczkami /tell bywa wyłączone albo zastąpione przez /msg, /w. Bez żadnej z nich → publicznie.
+  C.tellCmd = 'tell'
+  const onCommands = (p) => {
+    try {
+      const root = p.nodes[p.rootIndex]
+      const names = new Set(root.children.map(i => p.nodes[i] && p.nodes[i].extraNodeData && p.nodes[i].extraNodeData.name).filter(Boolean))
+      if (names.size) C.tellCmd = ['tell', 'msg', 'w', 'whisper', 'm'].find(n => names.has(n)) || null
+    } catch (e) {}
+  }
+  if (bot._client && bot._client.on) bot._client.on('declare_commands', onCommands)
   C.gap = 1800 // ms między wiadomościami (szybciej = kick chat_validation)
 
   C.remember = (who, text) => {
@@ -33,7 +45,7 @@ function createChat (bot, store, opts) {
     // zdania o „mózgach”/przekazywaniu wypadają w całości (gracz widzi jednego Claude'a)
     const sent = s.split(/(?<=[.!?])\s+/)
     const keep = sent.filter(x => { META.lastIndex = 0; return !META.test(x) })
-    s = keep.length ? keep.join(' ') : s.replace(META, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.!?])/g, '$1').trim()
+    s = keep.length ? keep.join(' ') : s.replace(META, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/,+([.!?])/g, '$1').replace(/^[\s,.]+|[\s,]+$/g, '').trim()
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
   }
 
@@ -52,6 +64,8 @@ function createChat (bot, store, opts) {
       to = o.to || (C.replyTo && Date.now() - C.replyTo.t < 600000 ? C.replyTo.name : null) || opts.owner?.() || null
       if (to && !bot.players[to]) to = null // nie ma go na serwerze → publicznie
     }
+    if (o.forceTo) to = bot.players[o.forceTo] ? o.forceTo : null // 3.5: szept do konkretnego gracza (powitanie bota)
+    if (o.forcePublic) to = null
     const key = (to ? to + '>' : '') + s
     if (q.some(x => x.key === key) || (key === last.key && Date.now() - last.t < 15000)) return
     // długie: dziel po zdaniach na kawałki ≤ 240 znaków (szept ma krótszy limit przez „/msg nick ”)
@@ -67,6 +81,8 @@ function createChat (bot, store, opts) {
     C.remember(to ? 'Claude → ' + to : 'Claude', parts.join(' '))
     C.lastSayT = Date.now()
     if (o.from === 'sonnet') C.lastAiT = Date.now() // odpowiedź myślenia (model albo Claude z aplikacji)
+    // 3.5: ostatnie pytanie bota – „tak/nie” gracza bez pytania zadania trafia do AI razem z tym pytaniem
+    if (/\?\s*[\p{Extended_Pictographic}\uFE0F\s]*$/u.test(parts.join(' '))) C.lastQuestion = { text: parts.join(' '), t: Date.now(), to, from: o.from || 'bot' }
     U.emit('bot_say', { text: parts.join(' '), from: o.from || 'bot', to })
     pump()
   }
@@ -76,7 +92,8 @@ function createChat (bot, store, opts) {
     const m = q.shift()
     last = { key: m.key, t: Date.now() }
     try {
-      if (m.to) bot.whisper(m.to, m.text)
+      if (m.to && C.tellCmd === 'tell') bot.whisper(m.to, m.text)
+      else if (m.to && C.tellCmd) bot.chat(`/${C.tellCmd} ${m.to} ${m.text}`)
       else bot.chat(m.text)
     } catch (e) { U.log('say: ' + e.message) }
     setTimeout(() => { busy = false; pump() }, C.gap)
@@ -107,6 +124,7 @@ function createChat (bot, store, opts) {
   C.activity = () => cbusy ? 'komenda serwera' : busy ? 'wiadomość' : null
   C.dispose = () => {
     closed = true
+    if (bot._client && bot._client.removeListener) bot._client.removeListener('declare_commands', onCommands)
     q.length = 0
     for (const pending of cq.splice(0)) pending.resolve(false)
   }
@@ -144,4 +162,17 @@ function parseChat (bot, msg, position, senderUuid) {
   return { username: m[1], text: m[2].trim(), direct: /->\s?\w+/.test(s) }
 }
 
-module.exports = { createChat, parseChat }
+/**
+ * 3.4.0 (#19): wynik komendy, /say, /me, śmierć, osiągnięcie… to nie wiadomość gracza.
+ * Mineflayer rozpoznaje nadawcę wyrażeniem regularnym na tekście, więc „[Piotrek: Set the time to 1000]” wyglądało jak
+ * wiadomość od Piotrka. Odrzucamy tylko to, co serwer sam opisał kluczem tłumaczenia komunikatu (lista czarna);
+ * zwykła rozmowa i czat z wtyczek (tekst bez klucza) przechodzi dalej jak w 3.2.7 – to działa na serwerze Piotrka.
+ */
+const NOTE_KEYS = /^(commands\.(?!message\.display\.incoming)|chat\.type\.(admin|announcement|emote|advancement)|death\.|multiplayer\.|advancements?\.|sleep\.|gameMode\.|argument\.|permissions\.)/
+function serverNote (translate, msg) {
+  if (translate && NOTE_KEYS.test(String(translate))) return true
+  const s = msg ? String(msg.toString ? msg.toString() : msg).trim() : ''
+  return /^\[[^\]]{1,40}:\s.*\]$/.test(s) // „[Gracz: wynik komendy]” jako zwykły tekst
+}
+
+module.exports = { createChat, parseChat, serverNote }

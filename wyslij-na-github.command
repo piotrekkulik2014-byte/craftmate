@@ -21,13 +21,6 @@ gh auth setup-git >/dev/null 2>&1 || true
 JA="$(gh api user -q .login)"
 WLASCICIEL="${REPO%%/*}"
 
-# zmiana nazwy projektu (3.2.1): repozytorium „claude-bot” → „craftmate” – robi to sam właściciel, raz.
-# GitHub zostawia przekierowanie, więc starsze aplikacje dalej znajdą aktualizacje.
-if [ "$JA" = "$WLASCICIEL" ] && ! gh repo view "$REPO" >/dev/null 2>&1 && gh repo view "$WLASCICIEL/claude-bot" >/dev/null 2>&1; then
-  echo "→ Zmieniam nazwę repozytorium na GitHubie: claude-bot → ${REPO#*/}"
-  gh repo rename "${REPO#*/}" -R "$WLASCICIEL/claude-bot" --yes
-fi
-
 RODZAJ="$(grep -m1 -i '^rodzaj:' WYDANIE.txt 2>/dev/null | sed 's/.*: *//' | tr -d '\r ')"
 KANAL="$(grep -m1 -iE '^kana(l|ł):' WYDANIE.txt 2>/dev/null | sed 's/.*: *//' | tr -d '\r ' | tr 'A-Z' 'a-z')"
 case "$KANAL" in ""|main|glowny|główny) KANAL="" ;; esac

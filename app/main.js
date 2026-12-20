@@ -11,8 +11,14 @@ const code = require('./shell/code')
 const { createUpdates } = require('./shell/updates')
 
 const DATA = path.join(app.getPath('userData'), 'data')
-process.env.CLAUDE_BOT_DATA = DATA // nazwa zmiennej zostaje – czyta ją kod bota
+process.env.CRAFTMATE_DATA = DATA
 const SETTINGS = path.join(app.getPath('userData'), 'settings.json')
+// 3.4.1 (#54): zapis przez plik tymczasowy + rename – urwany zapis nie kasuje ustawień i kluczy
+function writeSettings (obj) {
+  const tmp = SETTINGS + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2))
+  fs.renameSync(tmp, SETTINGS)
+}
 const PATCH_DIR = path.join(app.getPath('userData'), 'poprawka')
 
 let settings = null
@@ -58,7 +64,7 @@ function saveSettings (s) {
   }
   delete disk.ai.keys // nigdy jawnym tekstem na dysku
   fs.mkdirSync(path.dirname(SETTINGS), { recursive: true })
-  fs.writeFileSync(SETTINGS, JSON.stringify(disk, null, 2))
+  writeSettings(disk)
 }
 
 const bridgeDir = () => String(settings.ai.bridgeDir || '~/CraftmateBridge').replace(/^~(?=$|\/)/, os.homedir())
@@ -178,7 +184,7 @@ function migrateFromClaudeBot () {
     const raw = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); let ch = false
     if (raw.ai && /ClaudeBotBridge/.test(raw.ai.bridgeDir || '')) { raw.ai.bridgeDir = raw.ai.bridgeDir.replace('ClaudeBotBridge', 'CraftmateBridge'); ch = true }
     if (raw.app && raw.app.updateRepo === 'piotrekkulik2014-byte/claude-bot') { raw.app.updateRepo = 'piotrekkulik2014-byte/craftmate'; ch = true }
-    if (ch) { fs.writeFileSync(SETTINGS, JSON.stringify(raw, null, 2)); log.push('stare ścieżki w ustawieniach') }
+    if (ch) { writeSettings(raw); log.push('stare ścieżki w ustawieniach') }
   } catch (e) {}
   if (log.length) console.log('Craftmate: przeniesiono z Claude Bot – ' + log.join(', '))
 }

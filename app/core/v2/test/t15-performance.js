@@ -44,6 +44,31 @@ if (r.c.scanIfNeeded) {
   r.c.world.scanBuildings = scan
   bot.setBlock(new Vec3(1, 64, 1), 'air')
 }
+// 3.4: szybkie sprawdzanie bloków dla trasy (szablony stanów) = dokładnie to samo, co biblioteka (bez drzwi i krzaków,
+// które move.js celowo traktuje po swojemu); liczba istot na polu też ta sama
+{
+  const { Movements } = require('mineflayer-pathfinder')
+  const put = (x, n, p) => bot.setBlock(new Vec3(x, 64, -5), n, p, true)
+  put(-3, 'water'); put(-4, 'lava'); put(-5, 'ladder', { facing: 'north', waterlogged: false }); put(-6, 'oak_fence'); put(-7, 'white_carpet')
+  put(-8, 'sand'); put(-9, 'oak_slab', { type: 'bottom', waterlogged: false }); put(-10, 'oak_stairs', { facing: 'east', half: 'bottom', shape: 'straight', waterlogged: false })
+  put(-11, 'short_grass'); put(-12, 'cactus', { age: 0 }); put(-13, 'oak_fence_gate', { facing: 'north', in_wall: false, open: false, powered: false })
+  bot.entities[90] = { id: 90, name: 'zombie', width: 0.6, height: 1.95, position: new Vec3(-4.3, 64, -4.7) }
+  const KEYS = ['name', 'stateId', 'climbable', 'safe', 'physical', 'replaceable', 'liquid', 'canFall', 'height', 'boundingBox']
+  let n = 0
+  const m = r.c.move.moves.safe
+  m.updateCollisionIndex()
+  for (let x = -16; x <= 4; x++) for (let z = -8; z <= 2; z++) for (let y = 62; y <= 66; y++) {
+    const p = new Vec3(x, y, z); const a = m.getBlock(p, 0, 0, 0); const b = Movements.prototype.getBlock.call(m, p, 0, 0, 0)
+    for (const k of KEYS) assert.strictEqual(a[k], b[k], `${k} w ${p} (${b.name})`)
+    assert(a.position.equals(p))
+    assert.strictEqual(m.getNumEntitiesAt(p, 0, 0, 0), Movements.prototype.getNumEntitiesAt.call(m, p, 0, 0, 0), 'istoty w ' + p)
+    n++
+  }
+  assert.deepStrictEqual(m.getBlock(new Vec3(900, 64, 900), 0, 0, 0), Movements.prototype.getBlock.call(m, new Vec3(900, 64, 900), 0, 0, 0))
+  m.clearCollisionIndex(); delete bot.entities[90]
+  for (let x = -13; x <= -3; x++) bot.setBlock(new Vec3(x, 64, -5), 'air', null, true)
+  console.log('getBlock trasy = biblioteka:', n, 'pól')
+}
 const original = fs.readFileSync(r.view('top', 'bot').file)
 async function run () {
   const plugin = r.c.hot.plugin('widok')

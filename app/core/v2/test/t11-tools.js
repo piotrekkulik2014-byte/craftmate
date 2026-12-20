@@ -172,6 +172,25 @@ const job = (kind) => ({ id: 99, kind, for: 'Piotrek', by: 'bot-local', grants: 
     assert.deepStrictEqual(left, [far.id], 'zostaje tylko niedostępny: ' + JSON.stringify(r)) // spóźniony i bliski podniesione
     assert.strictEqual(r.unreachable, 1)
   })
+  await T('3.4.0 (#17): drzewo na skarpie 12 bloków wyżej przegrywa z drzewem obok; drzewo nie do dojścia – po 30 s następne', async () => {
+    const { pickTree, chopTree } = require('../lib/jobs')
+    bot.entity.position = new Vec3(0.5, 64, 10.5)
+    for (let y = 64; y < 76; y++) bot.setBlock(new Vec3(2, y, 12), 'dirt', null, true) // skarpa tuż obok
+    for (let y = 76; y < 80; y++) bot.setBlock(new Vec3(2, y, 12), 'oak_log', null, true)
+    tree(16, 10, 4) // równo z botem, 16 bloków dalej (w linii prostej dalej niż pień na skarpie)
+    const jw = job('wood'); jw.cp.bad = []; const t = pickTree(c, jw); assert(t && t.base.x === 16, 'wybrał ' + (t && U.fmt(t.base)))
+    // drzewo, do którego bot nie dochodzi (ruch nigdy się nie kończy) – zadanie nie wisi na nim
+    const goNear = c.act.goNear; const goto = c.move.goto
+    c.act.goNear = async (sig) => { await U.wait(sig, 600000) }; c.move.goto = async (sig) => { await U.wait(sig, 600000); return { ok: false } }
+    c.STALL_MS = 400
+    try {
+      const t0 = Date.now()
+      const r = await chopTree(c, Object.assign(job('wood'), { cp: { bad: [], workload: {} } }), U.signal(), { base: new Vec3(2, 76, 12), species: 'oak' })
+      assert(!r.ok && Date.now() - t0 < 5000, JSON.stringify(r) + ' ' + (Date.now() - t0) + ' ms')
+    } finally { c.act.goNear = goNear; c.move.goto = goto; delete c.STALL_MS }
+    for (let y = 64; y < 80; y++) bot.setBlock(new Vec3(2, y, 12), 'air', null, true)
+    for (let y = 64; y < 68; y++) bot.setBlock(new Vec3(16, y, 10), 'air', null, true)
+  })
   console.log(`\n${ok} testów OK`)
   c.stop(); store.stop(); setTimeout(() => process.exit(process.exitCode || 0), 100)
 })()

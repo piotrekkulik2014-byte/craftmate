@@ -39,8 +39,7 @@ Każda zmiana ma test, który pokazuje „przed / po”.
 ## 5. Porządki po zmianie nazwy (3.2.1 → 4.0)
 - 3.2.1: aplikacja przenosi się sama na **Craftmate** (ustawienia, folder `~/CraftmateBridge`, pamięć `pamiec/`),
   stara nazwa folderu zostaje jako skrót.
-- Do 4.0 w wydaniach jest jeszcze kopia `Claude-Bot-mac-arm64.zip` – żeby stare wersje umiały się zaktualizować.
-  W 4.0 znika (razem ze skrótem `~/ClaudeBotBridge`).
+- Od 3.5.0 wydania mają już tylko pliki Craftmate (bez kopii pod starą nazwą).
 
 ## Poza 3.3 (świadomie)
 Nowe umiejętności bota, nowe zakładki, Windows – to 3.4+ (patrz PLAN-4.0.md).

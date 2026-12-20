@@ -36,7 +36,7 @@ def bridge_dir():
     env = os.environ.get("CLAUDE_BRIDGE")
     if env:
         return env
-    for p in ("~/mnt/CraftmateBridge", "~/CraftmateBridge", "~/mnt/ClaudeBotBridge", "~/ClaudeBotBridge"):  # stara nazwa = skrót
+    for p in ("~/mnt/CraftmateBridge", "~/CraftmateBridge"):
         p = os.path.expanduser(p)
         if os.path.isdir(os.path.join(p, "bot")):
             return p

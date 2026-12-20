@@ -111,5 +111,25 @@ const up = createUpdates({ patchDir, getSettings: () => S, current: () => curren
     assert((await up.check(true)).upToDate)
     S.app.updateChannel = 'auto'
   })
+  await T('3.4.0 (#28): zmiana kanału przy TYM SAMYM numerze wersji przełącza; zepsuta poprawka nie wraca w kółko', async () => {
+    fs.rmSync(patchDir, { recursive: true, force: true })
+    const choose = () => { current = code.choose({ devMode: false, devDir, patchDir, channel: code.chosenChannel(S), bad }) }
+    let bad = new Set(); choose(); const v = current.version; const before = reloads
+    global.fetch = async (url) => /kanal-jasdeverp\/poprawka\.json$/.test(url) ? { ok: true, status: 200, json: async () => mkPatch({ version: v, channel: 'jasdeverp' }) } : { ok: false, status: 404 }
+    S.app.updateChannel = 'jasdeverp'
+    const c = await up.check(true); assert(c.patch && c.switching, 'ten sam numer, inny kanał: ' + JSON.stringify(c))
+    await up.apply(); choose()
+    assert.strictEqual(current.channel, 'jasdeverp'); assert.strictEqual(current.kind, 'patch')
+    assert((await up.check(true)).upToDate, 'po przełączeniu nic więcej')
+    // poprawka wywaliła się przy starcie (main.js dopisuje „patch” do złych) → kod z paczki, ale bez instalowania jej od nowa
+    bad = new Set(['patch']); choose()
+    assert.strictEqual(current.kind, 'bundle')
+    const again = await up.check(true); assert(again.upToDate, 'zepsuta poprawka nie wraca: ' + JSON.stringify(again))
+    assert.strictEqual(reloads, before + 1)
+    // tryb dewelopera: własny kod, przełączanie kanału nic nie instaluje
+    current = { version: v + '-dev', kind: 'dev' }; fs.rmSync(patchDir, { recursive: true, force: true })
+    assert((await up.check(true)).upToDate)
+    S.app.updateChannel = 'auto'; fs.rmSync(patchDir, { recursive: true, force: true }); bad = new Set(); choose()
+  })
   console.log(`\n${ok} testów OK`)
 })()

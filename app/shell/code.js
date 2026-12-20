@@ -15,7 +15,7 @@ const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 /** Odcisk bibliotek: poprawka działa tylko z tymi samymi zależnościami i tą samą powłoką. */
 function fingerprint (pkg) {
   const deps = Object.keys(pkg.dependencies || {}).sort().map(k => k + '@' + pkg.dependencies[k]).join(',')
-  return 'shell' + (pkg.claudeShell || 1) + '|' + deps
+  return 'shell' + (pkg.craftmateShell || pkg.claudeShell || 1) + '|' + deps
 }
 const FP = fingerprint(PKG)
 

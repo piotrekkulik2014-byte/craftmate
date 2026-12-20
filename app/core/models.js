@@ -186,8 +186,23 @@ async function post (url, headers, body, signal) {
 
 
 const THINK_BUDGET = { low: 1024, medium: 4000, high: 12000 }
+// 3.4.1 (#44): obecne modele Claude (4.6 i nowsze: Haiku/Sonnet/Opus 5.x) nie przyjmują temperatury ani budget_tokens
+// (błąd 400) i myślą same (adaptive) – głębię ustawia output_config.effort. Stare modele (3.x, 4.0–4.5) jak dotąd.
+function claudeModern (model) {
+  const m = /claude-(?:opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?/i.exec(String(model || ''))
+  if (!m) return false
+  const major = +m[1]; const minor = m[2] && m[2].length <= 2 ? +m[2] : 0
+  return major > 4 || (major === 4 && minor >= 6)
+}
 function anthropicBody (ai, system, messages) {
   const body = { model: ai.model, max_tokens: 1024, system, messages }
+  if (claudeModern(ai.model)) {
+    const on = ai.thinking && ai.thinking.enabled
+    body.output_config = { effort: on ? (ai.thinking.level || 'medium') : 'low' }
+    if (on) body.thinking = { type: 'adaptive' } // na 4.6 bez tego nie myśli; na 5.x i tak domyślne
+    body.max_tokens = on ? 16000 : 4000 // myślenie wlicza się w max_tokens – za mało = ucięta odpowiedź
+    return body
+  }
   if (ai.thinking && ai.thinking.enabled) {
     const budget = THINK_BUDGET[ai.thinking.level] || THINK_BUDGET.medium
     body.thinking = { type: 'enabled', budget_tokens: budget } // przy myśleniu API nie przyjmuje własnej temperatury
@@ -237,6 +252,8 @@ async function tryToolCall (ai, messages, signal) {
   }
 }
 
+const OPENAI_REASONING = /^(o\d|gpt-5|gpt-oss)/i
+
 const PROVIDERS = {
   async ollama (ai, messages, schema, signal) {
     const data = await ollamaChat(ai, messages, { format: schema || 'json' }, signal)
@@ -245,9 +262,19 @@ const PROVIDERS = {
   async openai (ai, messages, schema, signal) {
     const base = (ai.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '')
     const body = { model: ai.model, messages, response_format: { type: 'json_object' } }
-    if (ai.thinking && ai.thinking.enabled) body.reasoning_effort = ai.thinking.level || 'medium' // modele rozumujące
-    else body.temperature = ai.temperature ?? 0.3
-    const data = await post(`${base}/chat/completions`, ai.apiKey ? { Authorization: `Bearer ${ai.apiKey}` } : {}, body, signal)
+    // 3.4.0 (#30): „myślenie” tylko dla modeli, które je mają (o1/o3/o4…, gpt-5…); zwykły model (gpt-4o-mini) odrzuca
+    // reasoning_effort błędem 400 – wtedy też druga próba bez niego (inni dostawcy zgodni z OpenAI, nieznane modele)
+    const think = ai.thinking && ai.thinking.enabled && (!/api\.openai\.com/.test(base) || OPENAI_REASONING.test(String(ai.model || '')))
+    if (think) body.reasoning_effort = ai.thinking.level || 'medium'
+    // 3.4.1 (#44): modele rozumujące OpenAI (o1/o3/o4, gpt-5) nie przyjmują temperatury – nawet bez „myślenia”
+    else if (!OPENAI_REASONING.test(String(ai.model || ''))) body.temperature = ai.temperature ?? 0.3
+    const auth = ai.apiKey ? { Authorization: `Bearer ${ai.apiKey}` } : {}
+    let data
+    try { data = await post(`${base}/chat/completions`, auth, body, signal) } catch (e) {
+      if (!think || !/: 400 .*reasoning/i.test(e.message)) throw e
+      delete body.reasoning_effort; if (!OPENAI_REASONING.test(String(ai.model || ''))) body.temperature = ai.temperature ?? 0.3
+      data = await post(`${base}/chat/completions`, auth, body, signal)
+    }
     return data.choices[0].message.content
   },
   async anthropic (ai, messages, schema, signal) {
@@ -330,4 +357,4 @@ async function ready (ai) {
   return { ok: true }
 }
 
-module.exports = { ask, askOne, testModel, extractJson, PROVIDERS, ready, localModelRecommendation, pullRecommendedModel, ensureOllama, stopOllama, warmUp, POWER, power, findOllama, pullModel, pullProgress, cancelPull, listModels }
+module.exports = { anthropicBody, claudeModern, ask, askOne, testModel, extractJson, PROVIDERS, ready, localModelRecommendation, pullRecommendedModel, ensureOllama, stopOllama, warmUp, POWER, power, findOllama, pullModel, pullProgress, cancelPull, listModels }

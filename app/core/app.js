@@ -20,11 +20,29 @@ function setup (env) {
   // 3.0.0: nowe jądro włączone raz przy aktualizacji (planer celów, kanały akcji, trasy jądra 3.0); w Alfie da się wyłączyć
   if (!(S().lab || {}).v3) env.saveSettings({ ...S(), lab: { ...(S().lab || {}), v3: true, goals29: true, channels29: true, kernel30: true } })
   const runner = new BotRunner(S, { dataDir: env.dataDir, devMode: env.devMode, codeInfo: env.codeInfo })
-  // numer instalacji aplikacji (claudeShell) – rośnie tylko, gdy aktualizacja wymaga zainstalowania aplikacji od nowa
+  // 3.5: drużyna – dodatkowe boty (każdy we własnym kontekście; łączą się razem z głównym)
+  require('./v2/lib/kumple').version = (env.codeInfo && env.codeInfo.version) || ''
+  // stan drużyny jedzie razem ze stanem głównego bota (nowe zdarzenie wymagałoby nowej powłoki aplikacji)
+  const sendStatus = (s) => send('status', Object.assign(s || runner.status(), { code: info(), team: team ? team.summary() : null }))
+  let team = null
+  team = require('./team').createTeam({ S, main: runner, send: (ev, d) => ev === 'bots' ? sendStatus() : send(ev, d), makeRunner: (getCfg, nick) => new BotRunner(getCfg, { dataDir: env.dataDir, devMode: false, codeInfo: env.codeInfo, extra: nick }) })
+  const allRunners = () => team.runners()
+  // numer instalacji aplikacji (craftmateShell; starsze paczki: stara nazwa klucza) – rośnie tylko, gdy aktualizacja wymaga zainstalowania aplikacji od nowa
   const shellPkg = (() => { try { return require.main.require('./shell/code').PKG } catch (e) { return {} } })()
   // wersja aplikacji = wersja pełnej instalacji (biblioteki + powłoka), kod może być nowszy z poprawki
-  const info = () => Object.assign({}, env.codeInfo, { appNo: shellPkg.claudeShell || 1, appVersion: shellPkg.version || '', fullUpdate: !!(env.updates && env.updates.full) })
-  runner.on('status', (s) => send('status', Object.assign(s, { code: info() })))
+  const info = () => Object.assign({}, env.codeInfo, { appNo: shellPkg.craftmateShell || shellPkg.claudeShell || 1, appVersion: shellPkg.version || '', fullUpdate: !!(env.updates && env.updates.full) })
+  // 3.4.0 (#22): Mac nie usypia się z bezczynności, gdy bot gra (ekran może zgasnąć); sen i wybudzenie → sterownik
+  const E = (() => { try { return require('electron') } catch (e) { return {} } })()
+  let awake = null
+  const keepAwake = (on) => {
+    if (!E.powerSaveBlocker) return
+    if (on && awake == null) awake = E.powerSaveBlocker.start('prevent-app-suspension')
+    else if (!on && awake != null) { try { E.powerSaveBlocker.stop(awake) } catch (e) {} awake = null }
+  }
+  const onSuspend = () => { runner.onSuspend(); team.onSuspend() }; const onResume = () => { runner.onResume(); team.onResume() }
+  if (E.powerMonitor) { E.powerMonitor.on('suspend', onSuspend); E.powerMonitor.on('resume', onResume) }
+  runner.on('status', (s) => { keepAwake(s.state === 'online' || s.state === 'connecting') })
+  runner.on('status', (s) => sendStatus(s))
   runner.on('server', (s) => send('server', s))
   runner.on('chat', (c) => send('chat', c))
   runner.on('msa', (m) => send('msa', m))
@@ -44,17 +62,22 @@ function setup (env) {
 
   handle('settings:get', () => S())
   handle('settings:save', (e, s) => {
-    const conn = (x) => JSON.stringify([x.server, x.bot.username, x.bot.auth])
+    const conn = (x) => JSON.stringify([{ ...x.server, viewDistance: 0 }, x.bot.username, x.bot.auth]) // zasięg widzenia zmienia się bez ponownego łączenia
     const before = conn(S())
     const devBefore = !!S().app.devMode
+    const idle = () => (S().behavior || {}).idleWork !== false
+    const idleBefore = idle()
     env.saveSettings(s)
     runner._prepare()
+    runner.applyView()
+    if (idle() !== idleBefore) runner.flags.idleWork = idle() // 3.4.1 (#71): od razu, bez ponownego łączenia
     runner.setAuto(!!S().app.autoJoin)
+    team.sync()
     if (devBefore !== !!S().app.devMode) setTimeout(() => env.setDevMode(!!S().app.devMode), 200)
     startWeb()
     return { ok: true, restart: runner.state === 'online' && before !== conn(S()) }
   })
-  handle('bot:status', () => ({ ...runner.status(), code: info() }))
+  handle('bot:status', () => ({ ...runner.status(), code: info(), team: team.summary() }))
   handle('bot:start', () => { runner.start(); return true })
   handle('bot:stop', () => { runner.stop(); return true })
   handle('bot:restart', () => { runner.restart(); return true })
@@ -92,6 +115,23 @@ function setup (env) {
     shell.showItemInFolder(target)
     return target
   })
+  // 3.5: „Zgłoś problem” – paczka z dziennikiem, zdarzeniami, stanem i zdjęciem (bez adresu serwera i kluczy)
+  handle('report:pack', async () => {
+    try {
+      const report = require('./report')
+      const U = require('./v2/lib/util')
+      const cfg = S()
+      const all = allRunners()
+      const botDirs = all.map(r => ({ name: r.name || (cfg.bot && cfg.bot.username) || 'bot', dir: r.botDir || U.BOTDIR || path.join(U.BRIDGE || '', 'bot') }))
+      const hosts = [cfg.server && cfg.server.host, cfg.server && cfg.server.host && cfg.server.port ? cfg.server.host + ':' + cfg.server.port : null]
+      const r = report.pack({ botDirs, bridge: U.BRIDGE || bridge.ensure(cfg.ai), out: path.join(U.BRIDGE || bridge.ensure(cfg.ai), 'zgloszenia'), status: all.map(x => { try { const st = x.status(); delete st.todo; delete st.learned; return st } catch (e) { return null } }), hosts, version: (env.codeInfo && env.codeInfo.version) || shellPkg.version })
+      const file = await report.zip(r.path)
+      shell.showItemInFolder(file)
+      return { ok: true, path: file, name: path.basename(file) }
+    } catch (e) { return { ok: false, error: e.message } }
+  })
+  handle('team:status', () => team.summary())
+  handle('team:say', (e, nick, text) => { team.say(String(nick), String(text)); return true })
   handle('app:openUrl', (e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true })
   handle('app:openData', () => shell.openPath(env.dataDir))
   handle('app:info', () => info())
@@ -122,7 +162,10 @@ function setup (env) {
     dispose () {
       clearTimeout(upFirst); clearInterval(upTimer); app.removeListener('will-quit', quitOllama)
       for (const ch of channels) ipcMain.removeHandler(ch)
+      keepAwake(false)
+      if (E.powerMonitor) { E.powerMonitor.removeListener('suspend', onSuspend); E.powerMonitor.removeListener('resume', onResume) }
       try { stopWeb() } catch (e) {}
+      try { team.dispose() } catch (e) {}
       runner.dispose()
     }
   }

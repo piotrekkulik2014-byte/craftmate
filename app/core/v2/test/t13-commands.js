@@ -216,6 +216,55 @@ c.chat.cmdGap = 1
     assert.strictEqual(parseChat(b, M({ text: 'Piotrek: nie ma takiego gracza' }), 'game_info', null), null, 'pasek nad hotbarem')
     assert.strictEqual(parseChat(b, M({ text: 'Obcy: hej' }), 'system', null), null, 'tylko gracze z listy')
   })
+  await T('3.4.0: „nie kop w dół”, „dom gotowy?”, filtr słów, wyniki komend, szept zgodny z serwerem (#25 #26 #27 #19 #23)', async () => {
+    const stairs = () => c.brain.jobs().filter(j => j.kind === 'stairs' && ['czeka', 'trwa', 'wstrzymane'].includes(j.status))
+    c.brain.cancel('all', 'test')
+    for (const t of ['nie kop w dół', 'zrób schody do domu', 'zrób schody na górę', 'tylko nie kop w dół']) { c.commands.handle(t); assert(!stairs().length, t) }
+    c.commands.handle('kop schody w dół 3'); assert(stairs().length === 1, 'zwykłe polecenie dalej działa'); c.brain.cancel('all', 'test')
+    // #26: pytanie o dom nie przerywa budowy
+    const id = c.world.addBuilding({ name: 'mały dom', owner: 'Piotrek', made: 'Claude', plan: 'maly', origin: [5, 64, 5], min: [4, 64, 4], max: [12, 70, 10], doors: [], status: 'w budowie', t: Date.now() + 1e6 }).id
+    for (const q of ['dom gotowy?', 'czy dom jest gotowy', 'czy dom już gotowy?']) {
+      const r = c.commands.handle(q); assert(r.handled && !/Zapisane/.test(r.reply), q + ' → ' + r.reply)
+      assert.strictEqual(c.world.buildings().find(b => b.id === id).status, 'w budowie', q)
+    }
+    assert(/Zapisane/.test(c.commands.handle('dom gotowy').reply || ''), 'polecenie „dom gotowy” dalej zapisuje')
+    c.world.removeBuilding(id)
+    // #27: zwykłe słowa zostają, nazwy modeli i „przekazuję do mózgu” wypadają
+    assert.strictEqual(c.chat.clean('Opuszczam kopalnię. Idę do bazy.'), 'Opuszczam kopalnię. Idę do bazy.')
+    assert.strictEqual(c.chat.clean('Przekazuję ci 10 desek.'), 'Przekazuję ci 10 desek.')
+    assert.strictEqual(c.chat.clean('Zapytam Opusa. Zaraz wracam.'), 'Zaraz wracam.')
+    assert.strictEqual(c.chat.clean('Przekazuję to do drugiego mózgu. Idę.'), 'Idę.')
+    assert.strictEqual(c.chat.clean('Przekazuję to, zaraz będzie. Hej'), 'Hej')
+    assert.strictEqual(c.chat.clean('Ok, przekazuję.'), 'Ok.')
+    for (const t of ['zrób kopalnię', 'kop schody', 'zejdź na dół']) { c.brain.cancel('all', 'test'); c.commands.handle(t); assert(stairs().length === 1, t) }
+    c.brain.cancel('all', 'test')
+    // #19: wynik komendy (klucz commands.*, chat.type.admin) to nie pytanie; zwykły czat i szept tak
+    const seen = []; const h0 = c.commands.handle; c.commands.handle = (t) => { seen.push(t); return { handled: true, reply: null } }
+    try {
+      bot.emit('chat', 'Piotrek', 'Set the time to 1000', 'chat.type.admin', { toString: () => '[Piotrek: Set the time to 1000]' })
+      bot.emit('chat', 'Piotrek', 'macha', 'chat.type.emote', { toString: () => '* Piotrek macha' })
+      bot.emit('chat', 'Piotrek', 'Set the time to 1000', undefined, { toString: () => '[Piotrek: Set the time to 1000]' })
+      assert(!seen.length, 'wyniki komend wzięte za pytania: ' + seen.join(' | '))
+      bot.emit('chat', 'Piotrek', 'co masz', 'chat.type.text', { toString: () => '<Piotrek> co masz' })
+      bot.emit('chat', 'Piotrek', 'co robisz', undefined, { toString: () => '[VIP] Piotrek » co robisz' })
+      bot.emit('whisper', 'Piotrek', 'jak nam idzie', 'commands.message.display.incoming', { toString: () => 'Piotrek whispers to you: jak nam idzie' })
+      assert.deepStrictEqual(seen, ['co masz', 'co robisz', 'jak nam idzie'])
+    } finally { c.commands.handle = h0 }
+    // #23: szept komendą, którą serwer ma
+    const cmds = (...names) => ({ rootIndex: 0, nodes: [{ children: names.map((_, i) => i + 1) }, ...names.map(name => ({ children: [], extraNodeData: { name } }))] })
+    const sb = settings.behavior; settings.behavior = { whisper: true }
+    bot.players.Piotrek = bot.players.Piotrek || { username: 'Piotrek' }
+    const said = () => (bot._said || []).slice(-1)[0]
+    const w0 = bot.whisper; bot.whisper = (to, t) => { bot._said = (bot._said || []).concat(['/tell ' + to + ' ' + t]) }
+    try {
+      bot._client.emit('declare_commands', cmds('help', 'msg', 'w')); c.chat.say('raz', { to: 'Piotrek' }); await sleep(30)
+      assert.strictEqual(said(), '/msg Piotrek Raz')
+      bot._client.emit('declare_commands', cmds('help', 'spawn')); c.chat.say('dwa', { to: 'Piotrek' }); await sleep(30)
+      assert.strictEqual(said(), 'Dwa', 'bez komendy szeptu → publicznie')
+      bot._client.emit('declare_commands', cmds('tell', 'msg')); c.chat.say('trzy', { to: 'Piotrek' }); await sleep(30)
+      assert.strictEqual(said(), '/tell Piotrek Trzy')
+    } finally { settings.behavior = sb; bot.whisper = w0 }
+  })
   console.log(`\n${ok} testów OK`)
   c.stop(); store.stop(); setTimeout(() => process.exit(process.exitCode || 0), 100)
 })()

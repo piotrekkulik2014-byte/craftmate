@@ -146,6 +146,7 @@ function styledBlueprint (W, D, styleId) {
 const SIZES = { dom: [[7, 5], [7, 5], [9, 5]], duzy: [[9, 7], [9, 7], [11, 7]], wielki: [[11, 7], [11, 9], [13, 9]] }
 const PLANS = { dom: (v2, st, sz) => v2 ? styledBlueprint(...(sz || [5, 5]), st) : houseBlueprint(5, 5, v2), duzy: (v2, st, sz) => v2 ? styledBlueprint(...(sz || [7, 7]), st) : houseBlueprint(7, 7, v2), wielki: (v2, st, sz) => v2 ? styledBlueprint(...(sz || [9, 7]), st) : houseBlueprint(9, 7, v2) }
 const PLAN_PL = { dom: 'mały dom', duzy: 'duży dom', wielki: 'wielki dom' }
+const WOOD_PL = { oak: 'dąb', spruce: 'świerk', birch: 'brzoza', jungle: 'drewno z dżungli', acacia: 'akacja', dark_oak: 'ciemny dąb', mangrove: 'namorzyn', cherry: 'wiśnia', pale_oak: 'blady dąb', bamboo: 'bambus', crimson: 'szkarłat', warped: 'spaczone drewno' }
 
 const woodOf = (n) => n.replace(/^stripped_/, '').replace(/_(log|stem|wood|hyphae|planks)$/, '')
 const logName = (w) => /^(crimson|warped)$/.test(w) ? w + '_stem' : w + '_log'
@@ -303,6 +304,12 @@ function createBuildJob () {
       const plan = (PLANS[a.plan] || PLANS.dom)(!!cp.style, cp.style, cp.size)
       // --- gatunek: z polecenia, albo ten, którego mam / widzę najwięcej (bez akacji, brzoza na końcu) ---
       if (!cp.wood) cp.wood = a.wood || chooseWood(ctx)
+      // 3.5: gatunek wybrany przez bota (nie z polecenia) – pytam właściciela, zanim cokolwiek zbuduję. Bez pytania przy
+      // poprawkach domu i budowie z własnej inicjatywy (tam gatunek jest już ustalony albo nikt nie czeka na odpowiedź).
+      if (!a.wood && !a.fix && job.by !== 'bot' && !(job.answers && job.answers.wood)) {
+        ctx.brain.ask(job, `Zbuduję ${PLAN_PL[a.plan] || 'dom'} z drewna: ${WOOD_PL[cp.wood] || cp.wood}. Pasuje? Napisz „tak” albo „nie” (albo od razu np. „zbuduj dom ze świerku”).`,
+          { kind: 'wood', noSay: 'OK, nie buduję. Powiedz, z jakiego drewna – np. „zbuduj dom ze świerku”.' })
+      }
       const W = cp.wood
       const free = !!(act.creative && act.creative())
       if (!cp.palette) cp.palette = free ? (PALETTE_PL[a.palette] || (v2 && STYLE_PALETTE[cp.style]) || 'jednolity') : 'jednolity'
@@ -334,10 +341,15 @@ function createBuildJob () {
         if (r.noPerm) { if (!ctx._cmdPermSaid) ctx.chat.say('Nie mam uprawnień do komend (OP) – buduję normalnie.', { to: job.for }); ctx._cmdPermSaid = true }
         else { cp.cleared = true; cp.filled = true; cp.table = cp.chest = true; cp.found = 'cobblestone'; brain.step('sprawdzam każdy blok po komendach') }
       }
-      const want = (m) => m === 'FOUND' && pal.id === 'jednolity' ? (act.count('cobblestone') >= 4 || cp.found === 'cobblestone' ? 'cobblestone' : W + '_planks') : pal[m] || null
+      // 3.4.0 (#31): okno z takiego szkła, jakie bot ma (szkło, szyby, barwione) – wcześniej „mam szkło” liczyło szyby,
+      // a stawiać chciał tylko zwykłe „glass”, więc dom nigdy nie był gotowy. Butelka (glass_bottle) to nie szkło.
+      const GLASS_RE = /^(\w+_)?glass(_pane)?$/
+      const glassItem = () => free || act.count(pal.GLASS) > 0 ? pal.GLASS : ((act.findItem(GLASS_RE) || {}).name || pal.GLASS)
+      // 3.4.1 (#57): fundament raz wybrany (cp.found) zostaje – wcześniej cel skakał bruk ↔ deski razem z liczbą bruku w plecaku
+      const want = (m) => m === 'FOUND' && pal.id === 'jednolity' ? ((cp.found ? cp.found === 'cobblestone' : act.count('cobblestone') >= 4) ? 'cobblestone' : W + '_planks') : m === 'GLASS' ? glassItem() : pal[m] || null
       // gotowe = właściwy blok I właściwy stan (schody odwrócone w złą stronę to nie dach)
-      const isDone = (b, item, st) => { const x = bot.blockAt(U.v(b)); return x && (x.name === item || (/glass/.test(item) && /glass/.test(x.name))) && act.stateOk(x, st) }
-      const hasGlass = () => free || act.count(/glass/) > 0
+      const isDone = (b, item, st) => { const x = bot.blockAt(U.v(b)); return x && (x.name === item || (GLASS_RE.test(item) && GLASS_RE.test(x.name))) && act.stateOk(x, st) }
+      const hasGlass = () => free || act.count(GLASS_RE) > 0
       const todo = () => plan.blocks.filter(b => { const it = want(b.m); if (b.m === 'GLASS' && !hasGlass()) return false; return !isDone(O.offset(...b.p), it, b.s) })
 
       // --- materiały (liczone tylko na BRAKI) ---

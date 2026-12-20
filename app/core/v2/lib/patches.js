@@ -21,6 +21,11 @@ const RULES = [
   { end: 'mineflayer/lib/plugins/digging.js', fn: (s) => s
     .replace('      bot.lastDigTime = performance.now()\n      bot._updateBlockState(block.position, 0)\n    }', '      bot.lastDigTime = performance.now()\n    }')
     .replace('setTimeout(finishDigging, waitTime)', 'setTimeout(finishDigging, Math.ceil(waitTime / 50) * 50 + 50)') },
+  // 3.4 (pamięć): światło bloków (jasność 0–15 dla każdego bloku, ~100 KB na chunk) – bot go nigdzie nie używa,
+  // a przy zasięgu 10 chunków to ~45 MB RAM i parsowanie przy każdym wczytanym chunku. Nie zapisujemy go.
+  { end: 'mineflayer/lib/plugins/blocks.js', fn: (s) => s.split('column.loadParsedLight(').join('void 0 && column.loadParsedLight(') },
+  // 3.4 (CPU): fizyka przy każdym ticku (20×/s, też na postoju) od nowa szukała i wczytywała dane gry – raz na wersję wystarczy
+  { end: 'prismarine-physics/index.js', fn: rep("const mcData = require('minecraft-data')(bot.version)", "const mcData = (PlayerState.mcData ||= {})[bot.version] ||= require('minecraft-data')(bot.version)") },
   // tlen bota był nadpisywany powietrzem INNYCH istot (ryby itd.) → fałszywe „tonę”
   { end: 'mineflayer/lib/plugins/entities.js', fn: rep('if (metas.air_supply != null) {', 'if (metas.air_supply != null && packet.entityId === bot.entity?.id) {') }
 ]

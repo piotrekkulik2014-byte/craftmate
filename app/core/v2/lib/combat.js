@@ -9,6 +9,7 @@
 'use strict'
 const K = require('./knowledge')
 const U = require('./util')
+const KU = require('./kumple')
 const { Vec3 } = U
 
 function createCombat (bot, ctx) {
@@ -31,6 +32,7 @@ function createCombat (bot, ctx) {
   }
 
   /** Wybór celu: creeper blisko > moby blisko gracza > najbliższy wróg. */
+  C.MAX_CHASE = 24
   C.pickTarget = (owner, radius) => {
     let best = null, bestScore = 1e9
     const me = bot.entity.position
@@ -43,6 +45,7 @@ function createCombat (bot, ctx) {
       const d = e.position.distanceTo(me)
       const dOwner = owner ? e.position.distanceTo(owner.position) : 99
       if (d > radius && dOwner > radius) continue
+      if (d > C.MAX_CHASE) continue // 3.4.1 (#48): walka i tak kończy się dalej niż 24 bloki – taki cel tylko co sekundę przerywał pracę
       if (Math.abs(e.position.y - me.y) > 6) continue // nie gonić w górę/dół po jaskiniach
       let score = Math.min(d, dOwner + 2)
       if (e.name === 'creeper' && d < 6) score -= 8
@@ -83,7 +86,7 @@ function createCombat (bot, ctx) {
   const P = C.players = {}
   C.hostile = (name) => { const p = P[name]; return !!(p && p.until > Date.now()) }
   C.markHostile = (name, why) => {
-    if (!name || U.isOwner(name) || name === bot.username) return false
+    if (!name || U.isOwner(name) || name === bot.username || KU.isFriend(name)) return false // 3.5: kumpel (inny bot) – nigdy
     const p = P[name] = P[name] || { hits: 0 }
     p.until = Date.now() + 120000; p.why = why
     return true
@@ -91,6 +94,7 @@ function createCombat (bot, ctx) {
   C.forgive = (name) => { if (P[name]) P[name].until = 0 }
   C.playerHit = (name) => {
     if (!name || U.isOwner(name) || name === bot.username) return null
+    if (KU.isFriend(name)) return 'accident' // inny bot z drużyny/kumpel trafił przypadkiem (walczymy obok siebie)
     const p = P[name] = P[name] || { hits: 0 }
     const now = Date.now()
     if (now - (p.lastHit || 0) > 60000) p.hits = 0
@@ -187,7 +191,7 @@ function createCombat (bot, ctx) {
       if (n && n !== e && n.position.distanceTo(bot.entity.position) + 1.5 < e.position.distanceTo(bot.entity.position)) { C.target = e = n; C.critAt = -1 }
     }
     const d = eyeDist(e)
-    if (d > 24) { C.stop(); return }
+    if (d > C.MAX_CHASE) { C.stop(); return }
     if (C.eating) return
     const crowd = near(5).length
     // Odruch grupowy wybiera drogę z dala od wszystkich przeciwników.
@@ -309,6 +313,9 @@ function createCombat (bot, ctx) {
   function approach (e, d) {
     bot.setControlState('back', false)
     if (ctx.getGoalKind() !== 'combat' || !bot.pathfinder.goal) {
+      // 3.4.0 (#33): pościg zawsze z bezpiecznymi zasadami ruchu (bez kopania i wież, z ochroną budowli) –
+      // wcześniej brał te, które zostały po poprzednim zadaniu, a zaraz po wejściu domyślne z biblioteki (kopią ściany)
+      if (ctx.safeMoves) bot.pathfinder.setMovements(ctx.safeMoves())
       bot.pathfinder.setGoal(new goals.GoalFollow(e, 2), true)
       ctx.setGoalKind('combat')
     }

@@ -130,6 +130,27 @@ T('pathfinding NIE przebija ściany domu nawet z kopaniem', () => {
   assert(!res.path.some(p => (p.toBreak || []).some(b => W.isProtected(b))), 'nie kopie chronionych')
   assert.notStrictEqual(res.status, 'success')
 })
+T('3.4.0 (#35): niezmieniony chunk odświeża „widziany” w spisie – pomijanie świeżych chunków działa też po 10 min', () => {
+  assert(W.snapshotNow(1, 1))
+  const known = store.get('znane', () => ({ cols: {} }))
+  const k = Object.keys(known.cols).find(x => x.endsWith('/1,1'))
+  assert(k, 'kolumna w spisie: ' + Object.keys(known.cols).join(' '))
+  known.cols[k].seen = Date.now() - 20 * 60000
+  assert(W.snapshotNow(1, 1)) // bez zmian
+  assert(Date.now() - known.cols[k].seen < 5000, 'odświeżone')
+})
+T('3.4.0 (#21): kto postawił blok – po machnięciu ręką gracza w zasięgu, nie po odległości właściciela', () => {
+  const pl = (name, x, z) => { const e = { type: 'player', username: name, position: new Vec3(x, 64, z), height: 1.8, isValid: true }; bot.players[name] = { username: name, entity: e }; return e }
+  const piotrek = pl('Piotrek', 10.5, 10.5); const janek = pl('Janek', 12.5, 10.5)
+  const put = (x, z) => { bot.setBlock(new Vec3(x, 64, z), 'stone'); return W.lastChangeAt(new Vec3(x, 64, z)).who }
+  bot.emit('entitySwingArm', janek)
+  assert.strictEqual(put(11, 12), 'Janek', 'Janek machnął – to jego blok, choć Piotrek stoi obok')
+  bot.emit('entitySwingArm', piotrek)
+  assert.strictEqual(put(9, 12), 'Piotrek')
+  assert.strictEqual(put(10, 14), 'świat', 'nikt nie machnął (np. trawa urosła, piasek spadł) – świat')
+  assert.strictEqual(put(30, 30), 'świat', 'daleko od wszystkich')
+  delete bot.players.Piotrek; delete bot.players.Janek
+})
 M.dispose(); W.stop(); store.stop()
 console.log(`\n${ok} testów OK`)
 setTimeout(() => process.exit(), 100)

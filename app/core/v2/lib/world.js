@@ -11,6 +11,7 @@ const fs = require('fs')
 const path = require('path')
 const zlib = require('zlib')
 const U = require('./util')
+const KU = require('./kumple')
 const { Vec3 } = U
 
 const NOTABLE_RE = /(_ore$|^ancient_debris$|^chest$|^trapped_chest$|^barrel$|_bed$|^crafting_table$|^furnace$|^blast_furnace$|^smoker$|^anvil$|^enchanting_table$|^spawner$|^trial_spawner$|^vault$|^nether_portal$|^bell$|_door$|^brewing_stand$|^end_portal_frame$)/
@@ -67,10 +68,13 @@ function createWorld (bot, store, opts) {
   } catch (e) {}
   const known = store.get('znane', () => ({ cols: {} })) // klucz kolumny -> {seen, n:{nazwa:[[x,y,z]]}, trees:{gatunek:n}}
 
-  function encode (seen, minY, height, data) {
+  // 3.4: kompresja migawki w tle (wątek zlib, nie wątek bota) i szybszy poziom 1 – plik trochę większy, CPU kilka razy mniej
+  function encode (seen, minY, height, data, done) {
     const h = Buffer.alloc(16)
     h.write('CK1', 0); h.writeDoubleLE(seen, 4); h.writeInt16LE(minY, 12); h.writeUInt16LE(height, 14)
-    return zlib.deflateSync(Buffer.concat([h, Buffer.from(data.buffer, data.byteOffset, data.byteLength)]), { level: 6 })
+    const raw = Buffer.concat([h, Buffer.from(data.buffer, data.byteOffset, data.byteLength)])
+    if (!done) return zlib.deflateSync(raw, { level: 1 })
+    zlib.deflate(raw, { level: 1 }, done)
   }
   function decode (buf) {
     const raw = zlib.inflateSync(buf)
@@ -127,19 +131,26 @@ function createWorld (bot, store, opts) {
     if (previous && previous.minY === minY && previous.height === height &&
         Buffer.from(previous.data.buffer).equals(Buffer.from(packed.buffer))) {
       previous.seen = seen
+      // 3.4.0 (#35): pomijanie świeżych chunków (onColLoad) patrzy na known.cols – bez tego po 10 min znowu pełne zdjęcia
+      if (known.cols[k]) { known.cols[k].seen = seen; markKnown() }
       return true
     }
     colCache.set(k, { seen, minY, height, data: packed }); trimCache()
     colIndex.add(k)
     for (const t in trees) trees[t] = Math.max(1, Math.round(trees[t] / 5)) // ~5 kłód na drzewo
     known.cols[k] = { seen, n, trees }
-    store.mark('znane')
-    const buf = encode(seen, minY, height, data)
-    fs.mkdir(path.join(CDIR, dim), { recursive: true }, () => {
-      fs.writeFile(path.join(CDIR, dim, `${cx}_${cz}.bin`), buf, (e) => { if (e) U.log('chunk zapis: ' + e.message) })
+    markKnown()
+    encode(seen, minY, height, data, (err, buf) => {
+      if (err) return U.log('chunk zapis: ' + err.message)
+      fs.mkdir(path.join(CDIR, dim), { recursive: true }, () => {
+        fs.writeFile(path.join(CDIR, dim, `${cx}_${cz}.bin`), buf, (e) => { if (e) U.log('chunk zapis: ' + e.message) })
+      })
     })
     return true
   }
+  // spis znanych kolumn rośnie z każdym odkrytym chunkiem – zapis całości na dysk najwyżej co 30 s, nie co 3 s
+  let knownTimer = null
+  const markKnown = () => { if (!knownTimer) knownTimer = setTimeout(() => { knownTimer = null; store.mark('znane') }, 30000); knownTimer.unref?.() }
   function trimCache () { while (colCache.size > 32) colCache.delete(colCache.keys().next().value) }
   function memColumn (dim, cx, cz) {
     const k = ck(dim, cx, cz)
@@ -151,7 +162,15 @@ function createWorld (bot, store, opts) {
     return c
   }
 
-  const onColLoad = (p) => { const cx = Math.floor(p.x / 16), cz = Math.floor(p.z / 16); enqueue(cx, cz, 1500) }
+  // 3.4: chunk widziany niedawno (np. bot chodzi tam i z powrotem na granicy widzenia) – bez nowego zdjęcia całej kolumny;
+  // zmiany zrobione na oczach bota i tak trafiają do kolejki przez blockUpdate (dirtyCols)
+  const FRESH_MS = 10 * 60000
+  const onColLoad = (p) => {
+    const cx = Math.floor(p.x / 16), cz = Math.floor(p.z / 16)
+    const k = known.cols[ck(dimName(), cx, cz)]
+    if (k && Date.now() - k.seen < FRESH_MS && colIndex.has(ck(dimName(), cx, cz))) return
+    enqueue(cx, cz, 1500)
+  }
   const blockListeners = new Set()
   W.onBlockChanged = (fn) => {
     blockListeners.add(fn)
@@ -227,6 +246,30 @@ function createWorld (bot, store, opts) {
   W.expect = (pos, why, tag) => { expected.set(U.key(pos), { why: why || '', tag: tag || '', t: Date.now() }) }
   W.isExpected = (pos) => { const e = expected.get(U.key(pos)); return !!(e && Date.now() - e.t <= 8000) }
 
+  // 3.4.0 (#21): KTO postawił/zniszczył blok – po zdarzeniach z gry, nie po odległości właściciela. Serwer wysyła
+  // machnięcie ręką każdego gracza (pakiet animacji); blok zmienia się chwilę po machnięciu gracza, który go sięga ręką.
+  // Odległość (jedyny gracz w zasięgu ręki) zostaje tylko jako ostateczność, gdy serwer nie przysłał żadnego machnięcia.
+  const swings = new Map() // nick -> czas ostatniego machnięcia
+  let swingsSeen = false
+  const onSwing = (ent) => { if (ent && ent.type === 'player' && ent.username && ent.username !== bot.username) { swings.set(ent.username, Date.now()); swingsSeen = true } }
+  bot.on('entitySwingArm', onSwing)
+  const REACH = 6.5 // zasięg ręki (4,5 przetrwanie, 5 kreatywny) od oczu + zapas na opóźnienie pozycji
+  function whoChanged (pos) {
+    const c = pos.offset(0.5, 0.5, 0.5)
+    const near = Object.values(bot.players || {}).filter(p => p.entity && p.username !== bot.username)
+      .map(p => ({ name: p.username, d: p.entity.position.offset(0, 1.62, 0).distanceTo(c) })).filter(p => p.d <= REACH)
+    const o = ownerPos() // właściciel poza listą graczy (np. pozycja z mapy/komendy) – też kandydat
+    if (o && o.pos && !near.some(p => p.name === U.owner()) && !(bot.players && bot.players[U.owner()] && bot.players[U.owner()].entity)) {
+      const d = o.pos.offset(0, 1.62, 0).distanceTo(c); if (d <= REACH) near.push({ name: U.owner(), d })
+    }
+    const now = Date.now()
+    const swung = near.filter(p => now - (swings.get(p.name) || 0) <= 600).sort((a, b) => a.d - b.d)
+    if (swung.length) { swings.delete(swung[0].name); return swung[0].name } // jedno machnięcie = jeden blok
+    if (!swingsSeen && near.length === 1) return near[0].name // serwer bez animacji: jedyny gracz w zasięgu ręki
+    return 'świat'
+  }
+  W.whoChanged = whoChanged
+
   function logChange (oldB, newB) {
     if (oldB.name === newB.name) return // tylko zmiana stanu (drzwi, piec…)
     const k = U.key(newB.position)
@@ -236,10 +279,7 @@ function createWorld (bot, store, opts) {
     if (!mine && NOISE_RE.test(oldB.name) && NOISE_RE.test(newB.name)) return
     if (!mine && (/_leaves$/.test(oldB.name) || /^(fire|soul_fire)$/.test(newB.name))) return
     let who = 'świat'
-    if (mine) { who = 'Claude'; expected.delete(k) } else {
-      const o = ownerPos()
-      if (o && o.pos && o.pos.distanceTo(newB.position) < 7) who = U.owner()
-    }
+    if (mine) { who = 'Claude'; expected.delete(k) } else who = whoChanged(newB.position)
     const e = { t: Date.now(), p: U.arr(newB.position), from: oldB.name, to: newB.name, who }
     if (mine) { e.why = ex.why; if (ex.tag) e.tag = ex.tag }
     lastChange.set(k, e)
@@ -291,6 +331,8 @@ function createWorld (bot, store, opts) {
   const B = store.get('budowle', () => ({ list: [] }))
   const inBox = (b, p, m) => p.x >= b.min[0] - m && p.x <= b.max[0] + m && p.y >= b.min[1] - m && p.y <= b.max[1] + m && p.z >= b.min[2] - m && p.z <= b.max[2] + m
   W.buildings = () => B.list
+  // tylko budowle z zakazem wchodzenia (pathfinder pyta o to przy każdym kroku trasy – bez kopiowania pozycji)
+  W.noEnterAt = (p) => { for (const b of B.list) if (b.noEnter && !b.demolish && inBox(b, p, 0)) return true; return false }
   W.buildingAt = (pos, margin) => { const p = U.v(pos); return B.list.find(b => !b.demolish && inBox(b, p, margin == null ? 0 : margin)) || null }
   W.building = (idOrName) => {
     if (!idOrName) return null
@@ -314,10 +356,12 @@ function createWorld (bot, store, opts) {
   W.isLog = (name) => LOG_RE.test(name || '')
 
   /** Czy blok jest chroniony (budowla / postawiony przez Piotrka / „ręcznie robiony”), chyba że to rusztowanie bota. */
+  const byFriend = (k) => { const e = lastChange.get(k); return !!(e && e.who && e.to && !AIR_RE.test(e.to) && KU.isFriend(e.who)) }
   W.isProtected = (pos, name) => {
     const k = U.key(pos)
     if (isMyTemp(k)) return false
     if (ownerPlaced.has(k)) return true
+    if (byFriend(k)) return true // 3.5: postawił inny bot z drużyny albo kumpel
     const p = pos.x != null ? pos : U.v(pos)
     for (const b of B.list) if (!b.demolish && inBox(b, p, 1)) return true
     if (name == null) { const bl = bot.blockAt(p); name = bl ? bl.name : '' }
@@ -327,6 +371,7 @@ function createWorld (bot, store, opts) {
     const p = U.v(pos); const k = U.key(p)
     if (isMyTemp(k)) return null
     if (ownerPlaced.has(k)) return 'ten blok postawił ' + U.owner()
+    if (byFriend(k)) return 'ten blok postawił bot ' + lastChange.get(k).who
     const b = B.list.find(q => !q.demolish && inBox(q, p, 1)); if (b) return 'to część budowli: ' + b.name
     const bl = bot.blockAt(p)
     if (bl && MANMADE_RE.test(bl.name)) return 'to wygląda na budowlę (' + bl.name + ')'
@@ -444,18 +489,24 @@ function createWorld (bot, store, opts) {
   // ============================================================
   const P = store.get('miejsca', () => ({ base: null, beds: { mine: null, owner: null }, named: {}, chests: {}, furnaces: {} }))
   P.beds = P.beds || { mine: null, owner: null }; P.named = P.named || {}; P.chests = P.chests || {}; P.furnaces = P.furnaces || {}
+  // 3.4.1 (#49): baza, łóżka i miejsca pamiętają wymiar – w Netherze/Endzie nie ma bazy ani łóżka z Overworldu
+  // (wcześniej bot kasował łóżko, bo pod tymi współrzędnymi w Netherze go nie było, i szedł do „bazy” w Netherze).
+  // Stare wpisy bez wymiaru: baza i łóżka = Overworld, nazwane miejsca = każdy wymiar (jak dotąd).
+  P.dims = P.dims || {}
+  const here = (k, def) => { const d = P.dims[k] || def; return !d || d === W.dim() }
+  const tag = (k, pos) => { if (pos) P.dims[k] = W.dim(); else delete P.dims[k] }
   W.places = () => P
-  W.base = () => P.base ? U.v(P.base) : null
-  W.setBase = (pos, why) => { P.base = U.arr(pos); P.baseWhy = why || ''; store.mark('miejsca'); U.emit('base_set', { pos: P.base, why }) }
-  W.bed = (who) => P.beds[who === 'owner' ? 'owner' : 'mine'] ? U.v(P.beds[who === 'owner' ? 'owner' : 'mine']) : null
-  W.isOwnerBed = (pos) => !!(P.beds.owner && U.d3(P.beds.owner, U.arr(pos)) < 2.5)
+  W.base = () => P.base && here('base', 'overworld') ? U.v(P.base) : null
+  W.setBase = (pos, why) => { P.base = U.arr(pos); tag('base', pos); P.baseWhy = why || ''; store.mark('miejsca'); U.emit('base_set', { pos: P.base, why }) }
+  W.bed = (who) => { const k = who === 'owner' ? 'owner' : 'mine'; return P.beds[k] && here('bed:' + k, 'overworld') ? U.v(P.beds[k]) : null }
+  W.isOwnerBed = (pos) => !!(P.beds.owner && here('bed:owner', 'overworld') && U.d3(P.beds.owner, U.arr(pos)) < 2.5)
   W.setBed = (who, pos) => {
     const k = who === 'owner' ? 'owner' : 'mine'
-    P.beds[k] = pos ? U.arr(pos) : null
+    P.beds[k] = pos ? U.arr(pos) : null; tag('bed:' + k, pos)
     if (k === 'owner' && pos && P.beds.mine && U.d3(P.beds.mine, P.beds.owner) < 2.5) P.beds.mine = null
     store.mark('miejsca')
   }
-  W.setPlace = (name, pos) => { P.named[String(name).toLowerCase()] = U.arr(pos); store.mark('miejsca') }
+  W.setPlace = (name, pos) => { const k = String(name).toLowerCase(); P.named[k] = U.arr(pos); tag('p:' + k, pos); store.mark('miejsca') }
 
   // ---------- STREFY: miasta / wsie (rogi A–D od właściciela) ----------
   // Strefa = wielokąt z rogów (A→B→C→D); 2 rogi = prostokąt. W strefie i przy domach okolica ma zostać ładna:
@@ -515,14 +566,14 @@ function createWorld (bot, store, opts) {
   }
   W.place = (name, from) => {
     const s = String(name || '').toLowerCase().trim()
-    if (P.named[s]) return { name: s, pos: P.named[s] }
+    if (P.named[s] && here('p:' + s)) return { name: s, pos: P.named[s] }
     const sp = W.findSpot(s, from || ownerPos()?.pos || bot.entity?.position)
     if (sp) return sp.ask ? sp : { name: sp.label + (sp.town ? ' (' + sp.town + ')' : ''), pos: sp.pos }
     // odmiana: „kopalni” -> „kopalnia”
-    for (const [k, v] of Object.entries(P.named)) if (k.slice(0, Math.max(4, k.length - 2)) === s.slice(0, Math.max(4, k.length - 2))) return { name: k, pos: v }
+    for (const [k, v] of Object.entries(P.named)) if (here('p:' + k) && k.slice(0, Math.max(4, k.length - 2)) === s.slice(0, Math.max(4, k.length - 2))) return { name: k, pos: v }
     return null
   }
-  W.forgetPlace = (name) => { const p = W.place(name); if (p) { delete P.named[p.name]; store.mark('miejsca') } return !!p }
+  W.forgetPlace = (name) => { const p = W.place(name); if (p) { delete P.named[p.name]; delete P.dims['p:' + p.name]; store.mark('miejsca') } return !!p }
   W.setChest = (pos, items) => { P.chests[U.key(pos)] = { items, seen: Date.now() }; store.mark('miejsca') }
   W.chests = () => P.chests
   /** Gdzie leży przedmiot (wg zapamiętanych zawartości skrzyń). */
@@ -717,9 +768,9 @@ function createWorld (bot, store, opts) {
   }
 
   W.stop = () => {
-    closed = true; clearTimeout(snapTimer); clearInterval(dirtyTimer); snapQueue.clear(); clearInterval(trailTimer)
+    closed = true; if (knownTimer) { clearTimeout(knownTimer); knownTimer = null; store.mark('znane') } clearTimeout(snapTimer); clearInterval(dirtyTimer); snapQueue.clear(); clearInterval(trailTimer)
     blockListeners.clear()
-    bot.removeListener('chunkColumnLoad', onColLoad); bot.removeListener('blockUpdate', onBlockUpdate)
+    bot.removeListener('chunkColumnLoad', onColLoad); bot.removeListener('blockUpdate', onBlockUpdate); bot.removeListener('entitySwingArm', onSwing)
     CH.ownerPlaced = [...ownerPlaced].slice(-20000); store.mark('zmiany')
   }
   W.snapshotNow = (cx, cz) => snapshot(cx, cz)

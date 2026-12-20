@@ -112,7 +112,10 @@ function createBrain (ctx) {
   B.brief = () => ({
     doing: B.cur ? (B.cur.type === 'job' ? B.cur.job.label : B.cur.type === 'reflex' ? B.cur.label : routineText()) : 'nic',
     job: B.cur && B.cur.job ? { id: B.cur.job.id, kind: B.cur.job.kind, for: B.cur.job.for, by: B.cur.job.by, progress: B.cur.job.progress } : null,
-    step: B.stepText, queue: S.jobs.filter(j => OPEN.has(j.status) || j.status === 'pyta').map(j => ({ id: j.id, label: j.label, status: j.status })),
+    // 3.5: krok tylko świeży i tylko w trakcie zadania (po końcu zadania panel pokazywał „nic” + stary krok)
+    step: B.cur && B.cur.type === 'job' && B.stepText && Date.now() - B.stepT < 20000 ? B.stepText : null,
+    paused: S.jobs.filter(j => j.status === 'wstrzymane' && (!B.cur || B.cur.job !== j)).map(j => j.label),
+    queue: S.jobs.filter(j => OPEN.has(j.status) || j.status === 'pyta').map(j => ({ id: j.id, label: j.label, status: j.status })),
     last_fail: B.lastFail, text: B.describe(),
     ...(U.flag('channels29') && ctx.channels ? { channels: { chat: ctx.chat.activity?.() || null, ...ctx.channels.status() } } : {})
   })
@@ -131,7 +134,7 @@ function createBrain (ctx) {
       for: meta.for || U.owner(), by: meta.by || 'bot', grants: meta.grants || {}, status: 'czeka', t: Date.now(), cp: {}
     }
     S.jobs.push(job); save()
-    U.emit('job_added', { id: job.id, kind, label: job.label, by: job.by })
+    U.emit('job_added', { id: job.id, kind, label: job.label, by: job.by, for: job.for, args: kind === 'plan' ? undefined : job.args })
     kick()
     return job
   }
@@ -173,17 +176,24 @@ function createBrain (ctx) {
     return list.map(j => j.label)
   }
   /** Zapytaj „na pewno?” — zadanie czeka (inne mogą iść), aż Piotrek odpowie. */
-  B.ask = (job, question) => {
-    job.status = 'pyta'; job.question = question; job.askT = Date.now(); save()
+  // o.kind: o co pytam (wynik trafia do job.answers[kind] = true/false); o.onNo: 'continue' = przy „nie” zadanie idzie dalej
+  // bez tej rzeczy (np. bez akacji), inaczej „nie” kończy zadanie; o.noSay: co powiedzieć po „nie”
+  B.ask = (job, question, o) => {
+    job.status = 'pyta'; job.question = question; job.askT = Date.now(); job.asking = o && o.kind ? { kind: o.kind, onNo: o.onNo || 'cancel', noSay: o.noSay || null } : null; save()
     chat.say(question, { to: job.for })
     U.emit('confirm_needed', { id: job.id, label: job.label, question })
     throw new U.Abort('czekam na potwierdzenie')
   }
   B.pendingQuestion = () => S.jobs.find(j => j.status === 'pyta') || null
-  B.answer = (yes) => {
+  // 3.4.1 (#41): „tak/nie” liczy się tylko od właściciela albo gracza, dla którego jest zadanie – nie od dowolnego gracza
+  B.answer = (yes, who) => {
     const j = B.pendingQuestion(); if (!j) return null
-    if (yes) { j.confirmed = true; j.status = 'czeka'; save(); kick(); return j }
-    endJob(j, 'anulowane', 'brak potwierdzenia'); return j
+    if (who && !U.isOwner(who) && String(who).toLowerCase() !== String(j.for || '').toLowerCase()) return null
+    const k = j.asking
+    if (k) { j.answers = Object.assign({}, j.answers, { [k.kind]: !!yes }); j.asking = null } // pytanie z rodzajem – nie rusza „confirmed” (ono zdejmuje ochronę budowli)
+    if (yes) { if (!k) j.confirmed = true; j.status = 'czeka'; save(); kick(); return j }
+    if (k && k.onNo === 'continue') { j.status = 'czeka'; save(); kick(); j.noSay = k.noSay; return j }
+    endJob(j, 'anulowane', 'brak potwierdzenia'); j.noSay = k && k.noSay; return j
   }
 
   // ---------- zadanie pierwszoplanowe i wyprzedzające odruchy ----------
@@ -345,6 +355,7 @@ function createBrain (ctx) {
   }
   function done (cur, res, err) {
     cur.done = true
+    if (B.cur === cur) B.stepText = null // 3.5: status nie pokazuje kroku zadania, które już się skończyło
     if (!stopped && B.cur === cur) move.stop()
     const j = cur.job
     if (j && !TERMINAL.has(j.status)) {

@@ -21,6 +21,8 @@ która wchodzi na dowolny serwer albo świat LAN.
   bez imienia. Może odpowiadać szeptem (bez spamu na czacie). Jeden głos, kolejka 1 wiadomość / 1,8 s.
 - **Aplikacja**: kreator, panel (co robi, dla kogo, kolejka, pamięć świata, mapa, autotest), lista zadań,
   automatyczne dołączanie, świat LAN (sam znajduje port), konto offline lub Microsoft.
+- **Drużyna (3.5)**: kilka botów w jednej aplikacji – „razem” (pomaga głównemu) albo „osobno”, takie same albo
+  osobne ustawienia; do wszystkich naraz „wszyscy …”. Boty Craftmate innych graczy rozpoznają się jako kumple.
 - **Aktualizacje-poprawki**: wydanie ma mały `poprawka.json` (sam kod); aplikacja pobiera tylko go i przeładowuje
   się bez reinstalacji. Pełna wersja tylko przy nowych bibliotekach.
 - **Tryb dewelopera**: kod aplikacji w `~/CraftmateBridge/kod` – Claude może go poprawiać w locie; zepsuty kod

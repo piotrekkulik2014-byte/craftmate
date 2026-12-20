@@ -341,14 +341,18 @@ const job = (kind) => ({ id: 99, kind, for: 'Piotrek', by: 'bot-local', grants: 
     inv.clear(); const night0 = c.isNight; c.isNight = () => false // po wkopaniu od razu „rano” (bez czekania w teście)
     bot.entity.position = new Vec3(-9.5, 64, -9.5)
     const p = new Vec3(-10, 64, -10); const dig0 = bot.dig
-    bot.setBlock(p.offset(0, -2, 0), 'dirt') // miękki grunt (kamień tylko z kilofem)
-    bot.dig = async (b) => { await dig0(b); if (b.position.y === 62) bot.entity.position = new Vec3(-9.5, 62, -9.5) } // spada na dno
+    bot.setBlock(p.offset(0, -2, 0), 'dirt'); bot.setBlock(p.offset(0, -3, 0), 'dirt') // miękki grunt (kamień tylko z kilofem)
+    bot.dig = async (b) => { await dig0(b); if (b.position.y === 61) bot.entity.position = new Vec3(-9.5, 61, -9.5) } // spada na dno
+    // 3.4.1 (#58): serwer nie pozwala postawić bloku w miejscu, gdzie stoi gracz (nogi albo głowa)
+    const place0 = bot.placeBlock
+    bot.placeBlock = async (ref, face) => { const t = ref.position.plus(face); const f = bot.entity.position.floored(); if (t.x === f.x && t.z === f.z && (t.y === f.y || t.y === f.y + 1)) throw new Error('blok w graczu'); return place0(ref, face) }
     const r = await c.JOBS.shelter.run(c, job('shelter'), U.signal())
-    bot.dig = dig0; c.isNight = night0
+    bot.dig = dig0; bot.placeBlock = place0; c.isNight = night0
     assert(r.ok, JSON.stringify(r))
-    assert.strictEqual(bot.blockAt(p.offset(0, -2, 0)).name, 'air', 'dół wykopany')
+    assert.strictEqual(bot.blockAt(p.offset(0, -3, 0)).name, 'air', 'dół wykopany')
+    assert.strictEqual(bot.blockAt(p.offset(0, -2, 0)).name, 'air', 'miejsce na głowę wolne')
     assert.notStrictEqual(bot.blockAt(p.offset(0, -1, 0)).name, 'air', 'otwór nad głową zamknięty')
-    bot.setBlock(p.offset(0, -1, 0), 'grass_block'); bot.setBlock(p.offset(0, -2, 0), 'stone'); bot.entity.position = new Vec3(0.5, 64, 0.5)
+    bot.setBlock(p.offset(0, -3, 0), 'stone'); bot.setBlock(p.offset(0, -1, 0), 'grass_block'); bot.setBlock(p.offset(0, -2, 0), 'stone'); bot.entity.position = new Vec3(0.5, 64, 0.5)
   })
   await T('3.3: głodny bez jedzenia – rutyna NIE maszeruje do bazy (przetrwanie przed powrotem)', async () => {
     inv.clear(); bot.food = 3; c.world.setBase([20, 64, 20])
@@ -365,6 +369,13 @@ const job = (kind) => ({ id: 99, kind, for: 'Piotrek', by: 'bot-local', grants: 
     assert(r.ok && bot.food === 20, JSON.stringify(r) + ' food=' + bot.food)
     assert(/głód 20\/20, życie 4\/20/.test(r.say), r.say)
     bot.health = 20
+  })
+  await T('3.4.0 (#32): „jedz” przy pełnym głodzie → „Jestem najedzony”, bez błędu „Food is full”', async () => {
+    inv.clear(); give('bread', 5); bot.food = 20; bot.health = 20
+    bot.consume = async () => { throw new Error('Food is full') }
+    const r = await c.JOBS.eat.run(c, Object.assign(job('eat'), { args: { urgent: true } }), U.signal())
+    assert(r.ok && /najedzony/.test(r.say), JSON.stringify(r))
+    assert.strictEqual(inv.get('bread'), 5)
   })
   await T('style domów: 4 style, żaden blok nie wisi, sufit (pierwsza warstwa dachu) pełny i równy', () => {
     const { styledBlueprint, STYLES } = require('../lib/build')
@@ -397,7 +408,26 @@ const job = (kind) => ({ id: 99, kind, for: 'Piotrek', by: 'bot-local', grants: 
     assert.strictEqual(hits, 1, 'uderza, gdy ma czas')
     c.combat.stop(); delete bot.entities[941]; bot.setControlState = () => {}
   })
+  await T('3.4.0 (#33 #34): pościg z bezpiecznymi ruchami (bez kopania); ucieczka do bazy nie prowadzi obok wroga', () => {
+    bot.entity.position = new Vec3(0.5, 64, -10.5)
+    const set = []; const sm = bot.pathfinder.setMovements; bot.pathfinder.setMovements = (m) => { set.push(m); return sm.call(bot.pathfinder, m) }
+    bot.pathfinder.setMovements(c.move.moves.work) // poprzednie zadanie miało zgodę na kopanie
+    try {
+      const z = zombie(942, 0.5, -20.5); c.combat.engage(z, 'test'); c.combat.tick()
+      assert.strictEqual(set[set.length - 1], c.move.moves.safe, 'pościg bez kopania')
+      assert.strictEqual(c.move.moves.safe.canDig, false)
+      c.combat.stop(); delete bot.entities[942]
+    } finally { bot.pathfinder.setMovements = sm; bot.pathfinder.setGoal(null) }
+    const V = (x, z) => new Vec3(x, 64, z); const away = c.instinct.awayFrom
+    assert.strictEqual(away(V(0, 0), V(100, 0), V(3, 0)), false, 'creeper między botem a bazą')
+    assert.strictEqual(away(V(0, 0), V(-100, 0), V(3, 0)), true, 'baza za plecami')
+    assert.strictEqual(away(V(0, 0), V(0, 100), V(3, 5)), false, 'wróg tuż przy drodze do bazy')
+    assert.strictEqual(away(V(0, 0), V(0, 100), V(10, 5)), true, 'wróg daleko od drogi do bazy')
+  })
   await T('drzwi: otwarte przez bota zamyka za sobą, nawet gdy właściciel stoi obok (nie w progu)', async () => {
+    // 3.4.1: bez zadań mózg sam woła rutynę (np. „wracam do bazy”), która przenosiła bota w trakcie testu – tu ją wyłączamy
+    const rs0 = c.routineStep; c.routineStep = async () => false
+    try {
     const d0 = new Vec3(-10, 64, -10)
     bot.setBlock(d0, 'oak_door', { facing: 'north', half: 'lower', hinge: 'left', open: false, powered: false })
     bot.setBlock(d0.offset(0, 1, 0), 'oak_door', { facing: 'north', half: 'upper', hinge: 'left', open: false, powered: false })
@@ -408,6 +438,49 @@ const job = (kind) => ({ id: 99, kind, for: 'Piotrek', by: 'bot-local', grants: 
     bot.entity.position = new Vec3(-9.5, 64, -7.5) // przeszedł na drugą stronę
     await sleep(500)
     assert.strictEqual(bot.blockAt(d0).getProperties().open, false, 'zamknięte za sobą')
+    } finally { c.routineStep = rs0 }
+  })
+  await T('3.4.0 (#20): drzwi zostawione za zasięgiem ręki – bot wraca i zamyka, gdy nie ma nic pilnego', async () => {
+    const d0 = new Vec3(-10, 64, -14)
+    bot.setBlock(d0, 'oak_door', { facing: 'north', half: 'lower', hinge: 'left', open: false, powered: false })
+    bot.setBlock(d0.offset(0, 1, 0), 'oak_door', { facing: 'north', half: 'upper', hinge: 'left', open: false, powered: false })
+    bot.players.Piotrek.entity.position = new Vec3(20.5, 64, 20.5)
+    bot.entity.position = new Vec3(-9.5, 64, -14.4) // stoi w progu (tu drzwi się jeszcze nie zamyka)
+    // każde użycie tych drzwi: z jakiej odległości (zamknąć wolno tylko z bliska, nie „na odległość”)
+    const dists = []; const act0 = bot.activateBlock
+    bot.activateBlock = async (b, ...r) => { if (b && b.position && b.position.equals(d0)) dists.push(bot.entity.position.distanceTo(d0.offset(0.5, 0, 0.5))); return act0(b, ...r) }
+    try {
+      await bot.activateBlock(bot.blockAt(d0))
+      bot.entity.position = new Vec3(-9.5, 64, -3.5) // odbiegł sprintem (11 bloków) – ręką już nie sięga
+      // bez zadań rutyna mózgu sama wraca do drzwi; gdyby nie zdążyła – jeden krok rutyny wołamy sami
+      let missed = false
+      for (let i = 0; i < 60 && bot.blockAt(d0).getProperties().open; i++) {
+        await sleep(100)
+        if (c.move.missedDoors.has(U.key(d0))) missed = true
+        if (i === 20 && missed) await c.routineStep(U.signal(), () => {})
+      }
+      assert.strictEqual(bot.blockAt(d0).getProperties().open, false, 'wrócił i zamknął')
+      assert(dists.length >= 2 && dists.slice(1).every(d => d < 4.4), 'zamknął z daleka: ' + dists.map(d => d.toFixed(1)).join(', '))
+      assert(!c.move.missedDoors.has(U.key(d0)))
+    } finally { bot.activateBlock = act0 }
+  })
+  await T('3.4.0: lawa w sąsiednim bloku, o którą ciało zahacza – odruch „wychodzę z lawy” (nie tylko blok pod środkiem)', async () => {
+    const feet = new Vec3(15, 64, -15); const lava = feet.offset(0, 0, 1)
+    assert.strictEqual(bot.blockAt(feet).name, 'air'); assert.strictEqual(bot.blockAt(feet.offset(0, 1, 0)).name, 'air')
+    const pos0 = bot.entity.position.clone()
+    bot.setBlock(lava, 'lava')
+    try {
+      bot.entity.position = new Vec3(15.5, 64, -14.25) // środek nad powietrzem, bok ciała (z + 0,3) w lawie
+      c.instinct.last = {}
+      assert.strictEqual(c.instinct.touchesLava(), true)
+      const r = c.instinct.check(null)
+      assert(r && r.kind === 'lawa' && r.urgent, JSON.stringify(r && r.kind))
+      bot.entity.position = new Vec3(15.5, 64, -14.5) // na środku bloku – już nie dotyka
+      assert.strictEqual(c.instinct.touchesLava(), false)
+      // pathfinder: krok w blok tuż przy lawie jest drogi (bot nie chodzi brzegiem jeziora lawy), dalej od lawy – zwykły
+      const step = (p) => c.move.moves.walk.exclusionStep(bot.blockAt(p))
+      assert(step(feet) >= 25, 'przy lawie: ' + step(feet)); assert.strictEqual(step(feet.offset(-3, 0, 0)), 0)
+    } finally { bot.setBlock(lava, 'air'); bot.entity.position = pos0; c.instinct.last = {} }
   })
   await T('„nie wchodź do domu”: środek budowli z zakazem jest dla pathfindera nie do przejścia', () => {
     const b = c.world.addBuilding({ name: 'dom testowy', owner: 'Piotrek', made: 'Piotrek', min: [-20, 63, 20], max: [-14, 68, 26], doors: [] })

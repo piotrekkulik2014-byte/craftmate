@@ -66,6 +66,15 @@ const said = () => bot._said || [];
     assert.notStrictEqual(bot.blockAt(O.offset(0, 2, 2)).name, 'air', said().slice(-3) + JSON.stringify(c.brain.history(2))); assert.notStrictEqual(bot.blockAt(O.offset(1, 5, 1)).name, 'air')
     assert.strictEqual(c.world.buildings().filter(x => x.made === 'Claude').length, 1, 'ta sama budowla, nie nowa')
   })
+  await T('3.4.0 (#31): okno z szyb, gdy bot nie ma zwykłego szkła – dom gotowy, butelka to nie szkło', async () => {
+    const b = c.world.buildings().find(x => x.made === 'Claude'); const O = new Vec3(...b.origin); const plan = PLANS.duzy()
+    const win = plan.blocks.find(q => q.m === 'GLASS'); assert(win, 'plan ma okna')
+    bot.setBlock(O.offset(...win.p), 'air')
+    bot._items = bot._items.filter(i => i.name !== 'glass').concat([it('glass_bottle', 3), it('glass_pane', 4)])
+    say('popraw dom'); const t0 = Date.now(); await sleep(300); while (Date.now() - t0 < 60000 && c.brain.has(j => j.kind === 'build')) await sleep(200)
+    assert.strictEqual(bot.blockAt(O.offset(...win.p)).name, 'glass_pane', said().slice(-3).join(' | '))
+    assert.strictEqual(c.world.buildings().find(x => x.made === 'Claude').status, 'gotowy')
+  })
   await T('kłody domu nigdy nie są brane za drzewo', async () => {
     const b = c.world.buildings().find(x => x.made === 'Claude'); const O = new Vec3(...b.origin)
     assert(c.world.isProtected(O, 'oak_log'))

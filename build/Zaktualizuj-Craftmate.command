@@ -5,7 +5,7 @@
 # Użycie: bash ~/Downloads/Zaktualizuj-Craftmate.command            (kanał główny)
 #         bash ~/Downloads/Zaktualizuj-Craftmate.command jasdeverp  (wersje Jasia)
 set -e
-REPO="${CLAUDE_BOT_REPO:-piotrekkulik2014-byte/craftmate}"
+REPO="${CRAFTMATE_REPO:-piotrekkulik2014-byte/craftmate}"
 KANAL="${1:-}"
 if [ -d "$HOME/Applications/Craftmate.app" ] && [ ! -d "/Applications/Craftmate.app" ]; then APP="$HOME/Applications/Craftmate.app"; else APP="/Applications/Craftmate.app"; fi
 if [ -n "$KANAL" ]; then URL="https://github.com/$REPO/releases/download/kanal-$KANAL/Craftmate-mac-arm64.zip"

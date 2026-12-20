@@ -4,6 +4,7 @@
 //  • szept /msg do bota,
 //  • właściciel bez imienia, gdy włączona „rozmowa tak o” (domyślnie tak, jak w LAN-ie z jednym graczem).
 'use strict'
+const U = require('./util')
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const GREETING = /^(hej|hey|ej|siema|elo|yo|czesc|halo|sluchaj|prosze)\b[\s,!.:-]*/i
@@ -40,11 +41,20 @@ function address (username, message, s) {
   const isOwner = !!s.owner && lower(username) === lower(s.owner)
   if (!isOwner && s.obeyOthers === false) return { forMe: false, why: 'tylko właściciel' }
   if (s.direct) return { forMe: true, text: String(message).trim(), isOwner, how: 'szept' }
+  // 3.5 kilka botów: team = { others: [nicki innych botów z drużyny], leader, asking }
+  const team = s.team && (s.team.others || []).length ? s.team : null
+  if (team) {
+    const all = /^(wszyscy|boty|wszystkie boty|all|everyone|bots)\b[\s,:!.-]*/i.exec(String(message).trim())
+    if (all) return { forMe: true, text: String(message).trim().slice(all[0].length).trim(), isOwner, how: 'wszyscy' }
+  }
   const rest = stripName(message, [s.botName, ...(s.aliases || []), ...(s.prefixes || ['!'])])
   if (rest !== null) return { forMe: true, text: rest, isOwner, how: 'imię' }
-  if (isOwner && s.noPrefixOwner !== false) return { forMe: true, text: String(message).trim(), isOwner, how: 'właściciel' }
-  // „tak/nie” na pytanie bota – każdy, kto może wydawać polecenia
-  if (/^(tak|nie|na pewno|anuluj|potwierdzam|jednak nie)[.!]*$/i.test(String(message).trim())) return { forMe: true, text: String(message).trim(), isOwner, how: 'odpowiedź' }
+  // do innego bota z drużyny (po imieniu) – nie do mnie
+  if (team && stripName(message, team.others) !== null) return { forMe: false, why: 'do innego bota' }
+  // bez imienia: w drużynie tylko główny bot (pomocnicy czekają na swoje imię albo „wszyscy”)
+  if (isOwner && s.noPrefixOwner !== false && (!team || team.leader)) return { forMe: true, text: String(message).trim(), isOwner, how: 'właściciel' }
+  // „tak/nie” na pytanie bota – każdy, kto może wydawać polecenia (w drużynie: główny albo ten, kto właśnie pyta)
+  if (U.yesNo(message) && (!team || team.leader || team.asking)) return { forMe: true, text: String(message).trim(), isOwner, how: 'odpowiedź' }
   return { forMe: false, why: 'nie do mnie' }
 }
 

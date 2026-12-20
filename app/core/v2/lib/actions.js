@@ -3,6 +3,7 @@
 // Każde kopanie/stawianie/atak przechodzi przez policy (zabezpieczenia + zgody z polecenia).
 'use strict'
 const U = require('./util')
+const KU = require('./kumple')
 const { Vec3 } = U
 const { goals } = require('mineflayer-pathfinder')
 
@@ -40,6 +41,8 @@ function createActions (ctx) {
     if (s.includes('*')) { const r = new RegExp('^' + s.replace(/\*/g, '.*') + '$'); return (n) => r.test(n) }
     return (n) => n === s
   }
+  // 3.4.1 (#55): czy zmieści się jeszcze coś takiego – wolny slot albo niepełny stos tego przedmiotu
+  A.roomFor = (q) => { if (bot.inventory.emptySlotCount() > 0) return true; const m = A.matcher(q); return items().some(i => m(i.name) && i.count < (i.stackSize || 64)) }
   A.count = (q) => { const m = A.matcher(q); return items().filter(i => m(i.name)).reduce((a, i) => a + i.count, 0) }
   A.findItem = (q) => { const m = A.matcher(q); return items().filter(i => m(i.name)).sort((a, b) => b.count - a.count)[0] || null }
   const tally = list => list.reduce((m, i) => { if (i) m[i.name] = (m[i.name] || 0) + i.count; return m }, {})
@@ -160,9 +163,27 @@ function createActions (ctx) {
       AIR_RE.test(bot.blockAt(p.offset(0, 2, 0))?.name || '') && !move.danger(p) &&
       bodyCells(p).every(pos => !world.isProtected(pos))
   }
+  /**
+   * 3.5: dół bez sufitu, z którego nie da się wyjść ani wyskoczyć (ściany ≥ 2 bloki, np. wpadł do wykopu albo szybu,
+   * czasem z wodą przy nogach). Wyjście = bok, na który da się wejść (podłoga + wolne ciało) albo wskoczyć (stopień).
+   */
+  const solid = (p) => bot.blockAt(p)?.boundingBox === 'block'
+  const free = (p) => { const b = bot.blockAt(p); return !!b && b.boundingBox === 'empty' && !/lava/.test(b.name) }
+  const hasWayOut = (p) => sideways.some(d => {
+    const q = p.plus(d)
+    if (bot.blockAt(q) && world.isOpenableDoor(bot.blockAt(q).name)) return true
+    if (solid(q.offset(0, -1, 0)) && free(q) && free(q.offset(0, 1, 0))) return true // przejście
+    return solid(q) && free(q.offset(0, 1, 0)) && free(q.offset(0, 2, 0)) && free(p.offset(0, 2, 0)) // stopień
+  })
+  A.inPit = (p, planned) => { // planned: stopień jeszcze nie wykopany – ciało liczymy jako wolne
+    p = U.v(p).floored()
+    return !solid(p.offset(0, 2, 0)) && solid(p.offset(0, -1, 0)) && (planned || bodyCells(p).every(q => wetOrAir(bot.blockAt(q)))) &&
+      !world.buildingAt(p, 0) && !hasWayOut(p)
+  }
   A.enclosureExit = () => {
     const start = bot.entity.position.floored()
     const cap = bot.blockAt(start.offset(0, 2, 0))
+    if (cap?.boundingBox !== 'block' && A.inPit(start)) return move.fits(start) || isWater(bot.blockAt(start)) ? { start, stairs: true, pit: true } : null
     if (cap?.boundingBox !== 'block' || world.buildingAt(start, 0) || !bodyCells(start).every(p => wetOrAir(bot.blockAt(p)))) return null
     // W zwykłym zamkniętym pokoju szukamy wyjścia przez drzwi, bez rozkopywania ścian.
     const sides = sideways.map(dir => bodyCells(start.plus(dir)).map(p => bot.blockAt(p)))
@@ -191,7 +212,7 @@ function createActions (ctx) {
 
   A.escapeEnclosure = async (sig, plan) => {
     if (!plan || !bot.entity.position.floored().equals(plan.start)) return fail('zmieniło się miejsce uwięzienia')
-    if (plan.stairs) return A.escapeUp(sig)
+    if (plan.stairs) return A.escapeUp(sig, { pit: plan.pit })
     for (const pos of plan.cuts) {
       U.check(sig)
       if (wetOrAir(bot.blockAt(pos))) continue
@@ -215,11 +236,13 @@ function createActions (ctx) {
   }
 
   // Każdy stopień przesuwa bota o blok w bok i o blok wyżej. Podłoże zostaje na miejscu.
-  A.escapeUp = async (sig) => {
+  A.escapeUp = async (sig, o = {}) => {
     const game = bot.game || {}
     if (!/^(minecraft:)?overworld$/.test(game.dimension || 'overworld')) return fail('wyjście na powierzchnię działa w Overworld')
     const start = bot.entity.position.floored()
-    if (!move.fits(start) || bot.entity.isInWater || world.buildingAt(start, 0)) return fail('nie mam bezpiecznego miejsca na schody')
+    // 3.5: z dołu z wodą tylko przy nogach (głowa w powietrzu) też – wcześniej woda przy nogach blokowała wyjście
+    const wetFeetOnly = o.pit && isWater(bot.blockAt(start)) && AIR_RE.test(bot.blockAt(start.offset(0, 1, 0))?.name || '')
+    if ((!move.fits(start) && !wetFeetOnly) || (bot.entity.isInWater && !wetFeetOnly) || world.buildingAt(start, 0)) return fail('nie mam bezpiecznego miejsca na schody')
 
     const ceiling = (game.minY ?? -64) + (game.height || 384)
     const work = { kind: 'escapeUp', label: 'kopię schody na powierzchnię', by: 'bot', grants: {} }
@@ -250,7 +273,24 @@ function createActions (ctx) {
       return block?.boundingBox === 'block' && (naturalRock.test(block.name) || block.name === 'bedrock') &&
         !liquid(block) && !world.buildingAt(pos, 0) && !world.isProtected(pos, block.name)
     }
-    if (underSky(start)) return { ok: true, climbed: 0 }
+    // dół: schody aż do miejsca, z którego da się normalnie wyjść (nie do „pod niebem” – w dole niebo widać od razu)
+    const out = o.pit ? (p) => !A.inPit(p, true) : underSky
+    // 3.5: dół w kopcu / ściana grubości 1–2 bloków – za stopniem nie ma podłoża, ale obok jest wolne miejsce i bezpieczne
+    // lądowanie najwyżej 3 bloki niżej: zeskok na zewnątrz (jak gracz). Tylko przez powietrze, bez kopania tunelu.
+    const HOT = /^(magma_block|campfire|soul_campfire|cactus|sweet_berry_bush|powder_snow|pointed_dripstone|.*fire)$/
+    const dropOut = (from, dir) => {
+      const side = from.plus(dir)
+      if (![side, side.offset(0, 1, 0)].every(p => { const b = bot.blockAt(p); return b && AIR_RE.test(b.name) && !world.isProtected(p) })) return null
+      for (let d = 1; d <= 4; d++) {
+        const fl = bot.blockAt(side.offset(0, -d, 0)); if (!fl) return null
+        if (AIR_RE.test(fl.name)) continue
+        if (fl.boundingBox !== 'block' || liquid(fl) || HOT.test(fl.name)) return null
+        const land = side.offset(0, 1 - d, 0)
+        return move.fits(land) && !move.danger(land) && !A.inPit(land, true) ? land : null
+      }
+      return null
+    }
+    if (!o.pit && underSky(start)) return { ok: true, climbed: 0 }
     let route = null
     const reasons = new Set()
     for (const dir of sideways) {
@@ -262,11 +302,17 @@ function createActions (ctx) {
         const cells = [next.offset(0, 1, 0), next, from.offset(0, 2, 0)]
         const reason = checkCell(cells[0]) || checkCell(cells[1]) || checkCell(cells[2])
         if (reason || !checkFloor(next)) {
+          const land = o.pit && i > 0 ? dropOut(from, dir) : null
+          if (land) {
+            steps.push({ from, next: land, cells: [], drop: dir })
+            if (!route || steps.length < route.length) route = steps
+            break
+          }
           reasons.add(reason || 'brak bezpiecznego podłoża pod stopniem')
           break
         }
         steps.push({ from, next, cells })
-        if (underSky(next)) {
+        if (out(next)) {
           if (!route || steps.length < route.length) route = steps
           break
         }
@@ -274,8 +320,16 @@ function createActions (ctx) {
       }
     }
     if (!route) return fail('nie znalazłem bezpiecznych schodów na powierzchnię' + (reasons.size ? ': ' + [...reasons].join(', ') : ''))
-    for (const [i, { from, next, cells }] of route.entries()) {
+    for (const [i, { from, next, cells, drop }] of route.entries()) {
       U.check(sig)
+      if (drop) {
+        const land = bot.entity.position.floored().equals(from) && dropOut(from, drop)
+        if (!land || !land.equals(next)) return fail('straciłem bezpieczne zejście')
+        step(work.label + ': zeskakuję na zewnątrz')
+        const r = await move.pf(sig, new goals.GoalBlock(next.x, next.y, next.z), move.moves.walk, { maxMs: 6000, stuckMs: 3000 })
+        if (!r.ok || !bot.entity.position.floored().equals(next)) return fail('nie zeskoczyłem' + (r.why ? ': ' + r.why : ''))
+        continue
+      }
       if (!bot.entity.position.floored().equals(from) || !checkFloor(next)) return fail('straciłem bezpieczne dojście do stopnia')
       step(work.label + ': ' + (i + 1) + '/' + route.length)
       for (const pos of cells) {
@@ -290,8 +344,8 @@ function createActions (ctx) {
       const result = await move.pf(sig, new goals.GoalBlock(next.x, next.y, next.z), move.moves.walk, { maxMs: 6000, stuckMs: 3000 })
       if (!result.ok || !bot.entity.position.floored().equals(next)) return fail('nie wszedłem na stopień' + (result.why ? ': ' + result.why : ''))
     }
-    if (!underSky(bot.entity.position.floored())) return fail('wyjście na powierzchnię zostało zablokowane')
-    return { ok: true, climbed: route.length, say: 'Wyszedłem na powierzchnię po schodach.' }
+    if (!out(bot.entity.position.floored())) return fail('wyjście na powierzchnię zostało zablokowane')
+    return { ok: true, climbed: route.length, say: o.pit ? 'Wyszedłem z dołu po schodach.' : 'Wyszedłem na powierzchnię po schodach.' }
   }
 
   // ---------- KOP ----------
@@ -306,7 +360,26 @@ function createActions (ctx) {
       const nm = bl.name; world.expect(p, why(job), a.tag)
       if (await cmdSet(sig, p, 'air', () => { const b = bot.blockAt(p); return !b || AIR_RE.test(b.name) })) return { ok: true, block: nm, cmd: true }
     }
-    if (!A.reachOk(p)) { const r = await A.goNear(sig, p, null, job); if (!r.ok) return r }
+    if (!A.reachOk(p)) {
+      let r = await A.goNear(sig, p, null, job)
+      // 3.4.4 (#77): blok pod ziemią („wokół celu nie ma gdzie stanąć”) – przekop się do niego schodami jak gracz (tylko
+      // zadanie od gracza, nie przy budowlach). Wcześniej bot widział kamień 2 bloki pod trawą i się poddawał.
+      const buried = !r.ok && !a._noTunnel && A.buried(p, job)
+      if (buried) {
+        step(`przekopuję się do ${bl.name} ${U.fmt(p)}`)
+        const s = await A.digToward(sig, p, job)
+        if (s.ok || s.steps) r = A.reachOk(p) ? { ok: true } : await A.goNear(sig, p, null, job)
+        if (!r.ok && !s.ok) r = fail(r.why + '; schody: ' + s.why, { blocked: r.blocked })
+      }
+      // 3.4.6 (#84): ruda wysoko w ścianie (np. 5 bloków nad botem) – dojdź z kopaniem i podbudową, jak gracz (pathfinder
+      // nie rusza budowli ani rzeczy właściciela i nie kopie pionowo w dół). Tylko zadanie od gracza, z dala od budowli.
+      // Cel pod ziemią pod botem ma swoje schody (#77) – ich odmowa (lawa, przepaść) zostaje.
+      if (!r.ok && !buried && !a._noTunnel && A.digPathOk(p, job)) {
+        step(`dochodzę z kopaniem do ${bl.name} ${U.fmt(p)}`)
+        r = await A.goNear(sig, p, { dig: true }, job)
+      }
+      if (!r.ok) return r
+    }
     bl = bot.blockAt(p)
     if (!bl || AIR_RE.test(bl.name)) return { ok: true, already: true }
     // instynkt: blok pod nogami – policz, z jakiej wysokości spadnę i ile to zabierze życia
@@ -338,7 +411,7 @@ function createActions (ctx) {
     const after = bot.blockAt(p)
     if (!after || after.name === name) return fail('serwer nie potwierdził wykopania ' + name)
     const drops = (reg.blocks[bl.type] || {}).drops || []
-    if (a.collect !== false) await A.pickup(sig, { near: U.arr(p), radius: 6, maxMs: 6000, settle: drops.length && U.flag('pickup') ? A.settleMs : 0, before: itemsBefore }, job).catch(() => {})
+    if (a.collect !== false) await A.pickup(sig, { near: U.arr(p), radius: 6, maxMs: 6000, settle: drops.length && U.flag('pickup') ? A.settleMs : 0, before: itemsBefore, dig: U.trusted(job) && !(world.buildingAt && world.buildingAt(p, 2)) }, job).catch(() => {})
     return { ok: true, block: name }
   }
 
@@ -374,6 +447,17 @@ function createActions (ctx) {
   }
 
   /** Kop obszar (od góry, warstwami). Zwraca ile wykopał i co nie wyszło. */
+  // 3.4.4 (#78): blok pod własnymi stopami w obszarze do wykopania – wolno, gdy spadnę najwyżej 1 blok na twardy grunt
+  // i obok nie ma lawy ani wody (jak gracz kopiący dół). Wcześniej „nie kopię się pod siebie” przy każdym takim bloku,
+  // a „przekop się przez ziemię” kończyło się po kilku blokach („wykopałem 6, nie wyszło 9”).
+  const LIQ_RE = /^(lava|flowing_lava|water|flowing_water)$/
+  A.safeUnder = (p) => {
+    p = U.v(p).floored()
+    const below = bot.blockAt(p.offset(0, -1, 0))
+    if (!below || below.boundingBox !== 'block' || LIQ_RE.test(below.name)) return false
+    for (const f of FACES) { const n = bot.blockAt(p.plus(f)); if (n && LIQ_RE.test(n.name)) return false }
+    return true
+  }
   A.digArea = async (sig, a, job) => {
     const [x1, y1, z1] = a.from, [x2, y2, z2] = a.to
     const pos = []
@@ -386,7 +470,10 @@ function createActions (ctx) {
       const bl = world.blockAt(pos[i])
       if (bl && (AIR_RE.test(bl.name) || /^(water|lava)$/.test(bl.name))) continue
       if (a.only && bl && !A.matcher(a.only)(bl.name)) continue
-      const r = await A.dig(sig, { pos: pos[i], collect: a.collect, tag: a.tag }, job)
+      const me = bot.entity.position.floored(); const pv = U.v(pos[i])
+      const under = pv.x === me.x && pv.z === me.z && pv.y < me.y && pv.y >= me.y - 1
+      const jb = under && U.trusted(job) && A.safeUnder(pv) ? Object.assign({}, job, { grants: Object.assign({}, job && job.grants, { digDown: true }) }) : job
+      const r = await A.dig(sig, { pos: pos[i], collect: a.collect, tag: a.tag }, jb)
       if (r.ok) { if (!r.already) done++ } else { bad.push(U.fmt(U.v(pos[i])) + ': ' + r.why); if (r.protected || bad.length > 8) break }
       if (job) job.cp = Object.assign(job.cp || {}, { digArea: i })
     }
@@ -417,12 +504,16 @@ function createActions (ctx) {
     let cur = bot.blockAt(p)
     if (!cur) { const r = await A.goNear(sig, p, null, job); if (!r.ok) return r; cur = bot.blockAt(p) }
     if (!cur) return fail('nie widzę tego miejsca')
-    if (!REPLACEABLE_RE.test(cur.name)) return cur.name === it.name || cur.name.startsWith(it.name.replace(/_(item)$/, '')) ? { ok: true, already: true } : fail('miejsce zajęte przez ' + cur.name)
+    // 3.4.1 (#63): ten sam blok – dokładnie (stone ≠ stone_bricks, glass ≠ glass_pane), albo jego wersja naścienna / redstone_wire
+    const base = it.name.replace(/_(item)$/, '')
+    const same = (n) => n === base || n === base + '_wire' || n === base.replace(/(^|_)(torch|sign|hanging_sign|banner|head|skull|coral_fan)$/, '$1wall_$2')
+    if (!REPLACEABLE_RE.test(cur.name)) return cur.name === it.name || same(cur.name) ? { ok: true, already: true } : fail('miejsce zajęte przez ' + cur.name)
     // podparcie: przy bloku ze stanem najpierw ta strona, która daje właściwą połówkę (dół → klik w blok pod spodem,
     // góra → w blok nad), potem boki (połówkę wybiera wtedy wysokość kliknięcia)
     const half = a.state && (a.state.half || (a.state.type !== 'double' && a.state.type))
     const order = half === 'top' ? [FACES.find(f => f.y === 1)].concat(FACES.filter(f => !f.y)) : half === 'bottom' ? [FACES.find(f => f.y === -1)].concat(FACES.filter(f => !f.y)) : FACES
-    const findRef = () => { for (const f of order) { const rb = bot.blockAt(p.plus(f)); if (rb && rb.boundingBox === 'block' && !/_door$|_bed$|chest|furnace|crafting_table|barrel/.test(rb.name)) return { rb, face: f.scaled(-1) } } return null }
+    // 3.4.1 (#63): podparciem nie jest blok z oknem/akcją (kowadło, lejek, pulpit…) – klik otwiera go zamiast stawiać
+    const findRef = () => { for (const f of order) { const rb = bot.blockAt(p.plus(f)); if (rb && rb.boundingBox === 'block' && !/_door$|_bed$|chest|furnace|smoker|crafting_table|barrel|anvil|hopper|shulker_box|_trapdoor$|_fence_gate$|lectern|loom|stonecutter|grindstone|cartography_table|smithing_table|enchanting_table|brewing_stand|dispenser|dropper|beacon|crafter|_sign$|_button$|lever|repeater|comparator|note_block|jukebox|bell|_shelf$|decorated_pot/.test(rb.name)) return { rb, face: f.scaled(-1) } } return null }
     if (!findRef()) return fail('nie ma się czego zaczepić (brak podparcia przy ' + U.fmt(p) + ')',
       { blocked: { kind: 'support', pos: U.arr(p) } })
     if (!A.reachOk(p, 4.3)) { const r = await A.goNear(sig, p, null, job); if (!r.ok) return r }
@@ -536,6 +627,8 @@ function createActions (ctx) {
       const k = world.findKnown('crafting_table', { n: 1 })[0]
       if (k && k.dist < 80) { await move.goto(sig, k.pos, 2); t = bot.findBlock({ matching: reg.blocksByName.crafting_table.id, maxDistance: 6 }) }
     }
+    // 3.4.1 (#62): stół za ścianą / pod ziemią, do którego nie dojdę – stawiam własny zamiast przerywać crafting
+    if (t && !A.reachOk(t.position)) { const r = await A.goNear(sig, t.position, null, job); if (!r.ok) { U.log('stół ' + U.fmt(t.position) + ': ' + r.why + ' – stawiam własny'); t = null } }
     if (!t) {
       if (!A.count('crafting_table')) {
         if (A.count(/_planks$/) < 4) { const lg = A.findItem(/_log$|_stem$/); if (lg) await A.craft(sig, { item: lg.name.replace(/^stripped_/, '').replace(/_(log|stem)$/, '_planks'), count: 4 }, job) }
@@ -605,8 +698,9 @@ function createActions (ctx) {
       if (!rs.length) return fail(missingMessage(all, want))
     }
     step('robię ' + want + '× ' + a.item)
-    let guard = 0
-    while (A.count(a.item) - before < want && guard++ < 64) {
+    // 3.4.1 (#56): limit zależny od liczby sztuk (64 przepisy × 4 = najwyżej 256 desek – za mało na duży dom)
+    let guard = 0; const per = Math.max(1, (rs[0] && rs[0].result && rs[0].result.count) || 1)
+    while (A.count(a.item) - before < want && guard++ < Math.ceil(want / per) + 16) {
       U.check(sig)
       const ready = bot.recipesFor(it.id, null, 1, table)
       if (!ready.length) break
@@ -702,8 +796,10 @@ function createActions (ctx) {
     if (!sources.length) return fail('nie wiem, skąd wziąć ' + a.item)
     const sub = chain.concat([a.item])
     let tries = 0
+    const failed = new Set() // 3.4.1 (#59): bloki, do których nie doszedł – nie wraca do nich w kółko
     while (A.count(a.item) < want && tries++ < want * 3 + 6) {
       U.check(sig)
+      if (!A.roomFor(a.item)) return fail(`pełny plecak – nie zmieszczę więcej ${a.item}`)
       // ładna okolica: w strefie miasta i przy domach nie kopie ziemi/piasku/żwiru ani pojedynczych kłód (chyba że „szybko”)
       const fast = !!(job && job.args && job.args.fast)
       let b
@@ -711,13 +807,14 @@ function createActions (ctx) {
         U.check(sig)
         if (distance > 48) step(`szukam ${a.item} do ${distance} bloków`)
         b = bot.findBlocks({ matching: sources, maxDistance: distance, count: 64 }).map(p => bot.blockAt(p))
-          .find(x => x && policy.canBreak(x.position, job, x.name).ok && !world.isProtected(x.position, x.name) && (fast || !world.keepPretty || !world.keepPretty(x.position, x.name)))
+          .find(x => x && !failed.has(U.key(x.position)) && policy.canBreak(x.position, job, x.name).ok && !world.isProtected(x.position, x.name) && (fast || !world.keepPretty || !world.keepPretty(x.position, x.name)))
         if (b) break
       }
       if (!b) return fail(`brakuje ${want - A.count(a.item)}× ${a.item} i nie widzę w pobliżu, skąd go wziąć`)
       step(`zdobywam ${a.item} (${A.count(a.item)}/${want})`)
       const r = await A.dig(sig, { pos: U.arr(b.position), _chain: sub }, job)
       if (!r.ok && (r.loop || r.needTool)) return r
+      if (!r.ok) { failed.add(U.key(b.position)); if (failed.size >= 3) return fail(`nie dochodzę do ${a.item} (3 miejsca) – ` + r.why) }
     }
     return A.count(a.item) >= want ? { ok: true } : fail(`zdobyłem tylko ${A.count(a.item)}/${want}× ${a.item}`)
   }
@@ -774,7 +871,7 @@ function createActions (ctx) {
   }
 
   // ---------- PRZETAPIANIE ----------
-  const SMELT_SRC = { iron_ingot: 'raw_iron', gold_ingot: 'raw_gold', copper_ingot: 'raw_copper', glass: /^(sand|red_sand)$/, stone: 'cobblestone', smooth_stone: 'stone', charcoal: /_log$/, cooked_beef: 'beef', cooked_porkchop: 'porkchop', cooked_mutton: 'mutton', cooked_chicken: 'chicken', cooked_cod: 'cod', cooked_salmon: 'salmon', baked_potato: 'potato', brick: 'clay_ball', terracotta: 'clay' }
+  const SMELT_SRC = { iron_ingot: 'raw_iron', gold_ingot: 'raw_gold', copper_ingot: 'raw_copper', glass: /^(sand|red_sand)$/, stone: 'cobblestone', smooth_stone: 'stone', charcoal: /_log$/, cooked_beef: 'beef', cooked_porkchop: 'porkchop', cooked_mutton: 'mutton', cooked_chicken: 'chicken', cooked_cod: 'cod', cooked_salmon: 'salmon', cooked_rabbit: 'rabbit', baked_potato: 'potato', brick: 'clay_ball', terracotta: 'clay' }
   A.smelt = async (sig, a, job) => {
     const n = a.count || 1
     const src = a.from || SMELT_SRC[a.item]; if (!src) return fail('nie wiem, z czego przetopić ' + a.item)
@@ -783,12 +880,16 @@ function createActions (ctx) {
       if (c) await A.take(sig, { pos: c.chest, item: c.item, count: n }, job)
     }
     const inp = A.findItem(src); if (!inp || inp.count < 1) return fail('nie mam surowca: ' + String(src) + ' (ani w znanych skrzyniach)')
-    const cnt = Math.min(n, A.count(src))
+    // 3.4.1 (#60): do pieca idzie jeden rodzaj przedmiotu – liczy się tylko on (piasek ≠ czerwony piasek)
+    let cnt = Math.min(n, A.count(inp.name))
     let fuel = A.findItem(/^(coal|charcoal)$/)
     if (!fuel || fuel.count * 8 < cnt) fuel = A.findItem(/_planks$/) || fuel || A.findItem(/_log$/)
     if (!fuel) return fail('nie mam paliwa (węgiel albo deski)', { blocked: { kind: 'fuel', count: Math.ceil(cnt / 8) } })
+    // te same kłody na paliwo i na wsad (węgiel drzewny): część idzie do paleniska, reszta do przetopienia
+    if (fuel.name === inp.name) { cnt = Math.min(cnt, Math.floor(A.count(inp.name) / (1 + 1 / 1.5))); if (cnt < 1) return fail('za mało kłód na paliwo i wsad') }
     let f = bot.findBlock({ matching: reg.blocksByName.furnace.id, maxDistance: 32 })
     if (!f) { const k = world.findKnown('furnace', { n: 1 })[0]; if (k && k.dist < 100) { await move.goto(sig, k.pos, 2); f = bot.findBlock({ matching: reg.blocksByName.furnace.id, maxDistance: 6 }) } }
+    if (f && !A.reachOk(f.position)) { const r = await A.goNear(sig, f.position, null, job); if (!r.ok) { U.log('piec ' + U.fmt(f.position) + ': ' + r.why + ' – stawiam własny'); f = null } } // 3.4.1 (#62)
     if (!f) {
       if (!A.count('furnace')) { const r = await A.craft(sig, { item: 'furnace', count: 1 }, job); if (!r.ok) return fail('nie mam pieca: ' + r.why, { blocked: r.blocked, loop: r.loop }) }
       const spot = A.freeSpotNear(); if (!spot) return fail('nie ma gdzie postawić pieca')
@@ -915,18 +1016,34 @@ function createActions (ctx) {
   }
   A.drop = async (sig, a) => {
     const m = A.matcher(a.item); let left = a.count || 9999; let n = 0
-    if (a.toOwner && ctx.ownerEntity()) await bot.lookAt(ctx.ownerEntity().position.offset(0, 1.6, 0), true)
+    // 3.5: celuje w nogi gracza (rzut „w oczy” leci łukiem i ląduje za graczem – nie podnosi go sam)
+    // obrót dociera do serwera z najbliższym ruchem (co 50 ms) – rzut od razu poleciałby w starą stronę
+    if (a.toOwner && ctx.ownerEntity()) { await bot.lookAt(ctx.ownerEntity().position.offset(0, 0.2, 0), true); await U.sleep(200) }
+    const before = a.toOwner ? new Set(Object.values(bot.entities).filter(e => e.name === 'item').map(e => e.id)) : null
     for (const it of items().filter(i => m(i.name))) { if (left <= 0) break; const k = Math.min(left, it.count); await bot.toss(it.type, null, k); left -= k; n += k }
-    return n ? { ok: true, dropped: n } : fail('nie mam: ' + a.item)
+    // 3.5: rzeczy oddane graczowi – nie podnosić ich z powrotem przy zbieraniu z ziemi (5 min)
+    const ids = []
+    if (before && n) {
+      await U.sleep(400)
+      for (const e of Object.values(bot.entities)) if (e.name === 'item' && !before.has(e.id) && e.position.distanceTo(bot.entity.position) < 5) { A.unreach.set(e.id, Date.now() + 300000); ids.push(e.id) }
+    }
+    return n ? { ok: true, dropped: n, ids } : fail('nie mam: ' + a.item)
   }
   A.unreach = new Map() // id przedmiotu → do kiedy go pomijać
-  A.reachableDrop = (e) => e && e.name === 'item' && !(A.unreach.get(e.id) > Date.now())
+  // 3.5 drużyna: przedmiot leży bliżej innego bota z drużyny (albo kumpla) – to jego, nie zabieram
+  A.mateCloser = (e) => {
+    const me = bot.entity && bot.entity.position; if (!me) return false
+    const d = e.position.distanceTo(me)
+    return [...KU.others(bot.username), ...KU.friendList().map(f => f.nick)].some(n => { const p = bot.players[n] && bot.players[n].entity; return p && p.position.distanceTo(e.position) + 0.5 < d })
+  }
+  A.reachableDrop = (e) => e && e.name === 'item' && !(A.unreach.get(e.id) > Date.now()) && !A.mateCloser(e)
   A.pickup = async (sig, a) => {
     const c = a.near ? U.v(a.near) : bot.entity.position
     const r = a.radius || 8; const t0 = Date.now(); let n = 0
     const m = a.item ? A.matcher(a.item) : null
     const accepts = e => {
       if (e.name !== 'item' || e.isValid === false || e.position.distanceTo(c) > r) return false
+      if (!a.near && A.mateCloser(e)) return false
       if (!m && !a.accept) return true
       const item = e.getDroppedItem?.()
       return item && (!m || m(item.name)) && (!a.accept || a.accept(item))
@@ -939,13 +1056,15 @@ function createActions (ctx) {
     const before = a.before || new Set(Object.values(bot.entities).filter(e => e.name === 'item').map(e => e.id))
     const fresh = () => Object.values(bot.entities).some(e => e.name === 'item' && !before.has(e.id) && e.position.distanceTo(c) <= r)
     if (a.settle) { const t = Date.now(); while (!fresh() && Date.now() - t < a.settle) { U.check(sig); await U.sleep(50) } }
-    if (bot.inventory.emptySlotCount() === 0) return { ok: true, picked: 0, full: true }
+    // 3.4.1 (#55): bez wolnego slotu podnosi tylko to, co zmieści się do niepełnego stosu (wcześniej nie podnosił nic)
+    const full = () => bot.inventory.emptySlotCount() === 0
+    if (full() && !Object.values(bot.entities).some(e => accepts(e) && (() => { const it = e.getDroppedItem?.(); return it && A.roomFor(it.name) })())) return { ok: true, picked: 0, full: true }
     const count0 = Object.values(bot.entities).filter(accepts).length
     const budget = a.strictTime ? a.maxMs : Math.min(60000, Math.max(a.maxMs || 20000, count0 * 4000)) // dużo przedmiotów = więcej czasu
     while (Date.now() - t0 < budget) {
       U.check(sig)
       if (a.safe && !a.safe()) break
-      const drops = Object.values(bot.entities).filter(e => !skip.has(e.id) && accepts(e))
+      const drops = Object.values(bot.entities).filter(e => !skip.has(e.id) && accepts(e) && (!full() || (() => { const it = e.getDroppedItem?.(); return it && A.roomFor(it.name) })()))
         .sort((x, y) => x.position.distanceTo(bot.entity.position) - y.position.distanceTo(bot.entity.position))
       if (!drops.length) break
       const d = drops[0]
@@ -962,6 +1081,14 @@ function createActions (ctx) {
           } finally { bot.setControlState('forward', false) }
         }
         const t1 = Date.now(); while (d.isValid && bot.entities[d.id] && Date.now() - t1 < 1200) await U.wait(sig, 100)
+        if (bot.entities[d.id] && d.isValid) { skip.add(d.id); A.unreach.set(d.id, Date.now() + 180000) } else n++
+      } else if (a.dig && !d._digTried && d.position.distanceTo(bot.entity.position) <= 8) {
+        // 3.4.6 (#83): przedmiot z wykopanej rudy leży w dziurze w ścianie (bot kopał z odległości) – dokop się do niego,
+        // zamiast zostawiać („wykopałem węgiel”, a w plecaku nic). Pathfinder nie rusza budowli i nie kopie w dół.
+        d._digTried = true
+        step('dokopuję się do przedmiotu ' + U.fmt(d.position))
+        const g = await move.goto(sig, d.position.floored(), 0, { dig: true, noCrumbs: true, maxMs: 15000 }).catch(e => { U.check(sig); return { ok: false } })
+        const t1 = Date.now(); while (g.ok && d.isValid && bot.entities[d.id] && Date.now() - t1 < 1500) await U.wait(sig, 100)
         if (bot.entities[d.id] && d.isValid) { skip.add(d.id); A.unreach.set(d.id, Date.now() + 180000) } else n++
       } else { skip.add(d.id); A.unreach.set(d.id, Date.now() + 180000) }
     }
@@ -999,7 +1126,16 @@ function createActions (ctx) {
   A.eatWhileWalking = (sig, food) => eatHeld(sig, food, true)
 
   const RAW_COOK = { beef: 'cooked_beef', porkchop: 'cooked_porkchop', mutton: 'cooked_mutton', chicken: 'cooked_chicken', cod: 'cooked_cod', salmon: 'cooked_salmon', potato: 'baked_potato', rabbit: 'cooked_rabbit' }
+  // 3.4.5 (#80): jedzenie „o jeden krok”: snopek siana → 9 pszenicy → chleb; 3 pszenice → chleb. Bot z sianem w plecaku
+  // nie jest „bez jedzenia” (wcześniej szedł polować, mając siano przy sobie).
+  A.foodSoon = () => A.count('hay_block') > 0 || A.count('wheat') >= 3
+  A.prepareFood = async (sig, job) => {
+    if (A.count('hay_block') && A.count('wheat') < 3) { step('rozkładam snopek siana na pszenicę'); await A.craft(sig, { item: 'wheat', count: 9 }, job).catch(() => {}) }
+    if (A.count('wheat') >= 3) { step('piekę chleb'); await A.craft(sig, { item: 'bread', count: Math.floor(A.count('wheat') / 3) }, job).catch(() => {}) }
+    return A.count('bread') > 0
+  }
   A.eat = async (sig, a) => {
+    if (!items().some(i => FOOD_RE.test(i.name) && !BAD_FOOD_RE.test(i.name)) && A.foodSoon()) await A.prepareFood(sig)
     const foods = items().filter(i => FOOD_RE.test(i.name) && !BAD_FOOD_RE.test(i.name))
     const pref = (n) => /golden/.test(n) ? (a && a.urgent ? -1 : 9) : /^cooked_|bread|baked_potato|pie|stew|golden_carrot/.test(n) ? 0 : 5
     foods.sort((x, y) => pref(x.name) - pref(y.name))
@@ -1008,7 +1144,9 @@ function createActions (ctx) {
       if (c) { const r = await A.take(sig, { pos: c.chest, item: c.item, count: 8 }); if (r.ok) return A.eat(sig, Object.assign({}, a, { noChest: true })) }
     }
     const f = foods[0]; if (!f) return fail('nie mam nic do jedzenia (ani w znanych skrzyniach)', { blocked: { kind: 'food' } })
-    if (bot.food >= 20 && !(a && a.urgent)) return { ok: true, already: true }
+    // 3.4.0 (#32): przy pełnym głodzie gra nie da zjeść zwykłego jedzenia („Food is full”) – tylko złote jabłko i chorus;
+    // „jedz” przy pełnym pasku = „jestem najedzony”, nie błąd. Złote jabłko na pełnym głodzie tylko pilnie i bez pełnego życia.
+    if (bot.food >= 20 && !(a && a.urgent && bot.health < 20 && /^(enchanted_)?golden_apple$|^chorus_fruit$/.test(f.name))) return { ok: true, already: true }
     // lepsza opcja domyślnie: surowe mięso/ryba/ziemniak → najpierw upiecz (2–3× więcej najedzenia), chyba że głód pilny
     const cooked = RAW_COOK[f.name]
     if (cooked && !(a && a.urgent) && bot.food > 6 && !(a && a.noCook) && (A.count(/^(coal|charcoal)$/) || A.count(/_planks$/) >= 2 || A.count(/_log$|_stem$/))) {
@@ -1038,7 +1176,12 @@ function createActions (ctx) {
 
   // ---------- ATAK (na polecenie) ----------
   A.attack = async (sig, a, job) => {
-    const e = typeof a.entity === 'object' ? a.entity : (bot.entities[a.entity] || (a.player && bot.players[a.player] && bot.players[a.player].entity) || ctx.nearestEntity(a.name || a.entity, 24))
+    // 3.4.1 (#68): gracz, którego nie widać – odmowa (wcześniej nearestEntity(undefined) brało najbliższą krowę)
+    const pl = a.player && Object.keys(bot.players).find(n => n.toLowerCase() === String(a.player).toLowerCase())
+    if (a.player && !(pl && bot.players[pl].entity)) return fail('nie widzę gracza ' + a.player)
+    const e = typeof a.entity === 'object' ? a.entity : (a.player ? bot.players[pl].entity : (bot.entities[a.entity] || ctx.nearestEntity(a.name || a.entity, 24)))
+    // 3.4.1 (#66): konkretnego moba (po id) już nie ma – zwykle zabił go odruch walki, zanim zadanie ruszyło
+    if (!e && a.entity != null && /^\d+$/.test(String(a.entity))) return { ok: true, gone: true }
     if (!e) return fail('nie widzę celu: ' + (a.name || a.player || a.entity))
     const pol = policy.canAttack(e, job); if (!pol.ok) return fail(pol.why)
     if (ctx.combat && e.type !== 'player' && ctx.combat.isEnemy(e)) {
@@ -1064,6 +1207,26 @@ function createActions (ctx) {
     return { ok: true, alive: e.isValid }
   }
 
+  // 3.4.4 (#77): cel pod ziemią, niżej niż bot (do 16 bloków), zadanie od gracza, z dala od budowli → można się przekopać
+  A.digPathOk = (pos, job) => {
+    const p = U.v(pos).floored(); const me = bot.entity.position
+    return U.ownerOrder(job) && p.distanceTo(me) <= 16 && !(world.buildingAt && (world.buildingAt(me.floored(), 4) || world.buildingAt(p, 2)))
+  }
+  A.buried = (pos, job) => {
+    const p = U.v(pos).floored(); const me = bot.entity.position
+    if (!U.ownerOrder(job) || p.y >= Math.floor(me.y) || me.y - p.y > 16) return false
+    if (world.buildingAt && world.buildingAt(me.floored(), 4)) return false
+    return true
+  }
+  /** Schody w dół w stronę celu, aż stopy będą 1 blok nad nim (wtedy cel jest w zasięgu ręki). */
+  A.digToward = async (sig, pos, job) => {
+    const p = U.v(pos).floored(); const me = bot.entity.position
+    const dx = p.x + 0.5 - me.x; const dz = p.z + 0.5 - me.z
+    const dir = Math.abs(dx) < 1 && Math.abs(dz) < 1 ? null : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north')
+    const jb = Object.assign({}, job, { grants: Object.assign({}, job && job.grants, { digDown: true }) })
+    return A.stairsDown(sig, { dir, toY: p.y + 1 }, jb)
+  }
+
   // ---------- BEZPIECZNE SCHODY W DÓŁ (tylko z poleceniem: kopalnia, zejście do jaskini) ----------
   // Schodek = 1 blok do przodu i 1 w dół, przejście wysokie na 3 (głowa nie uderza). Przed każdym krokiem sprawdza:
   // lawa/woda obok i pod spodem, pustka pod stopniem (stawia blok), spadające bloki nad głową.
@@ -1085,7 +1248,7 @@ function createActions (ctx) {
       for (const c of cells) {
         const b = bot.blockAt(c); if (!b) return fail('nie widzę dalej', { steps })
         if (/water/.test(b.name)) return fail('woda na drodze — przerywam schody', { steps })
-        if (!REPLACEABLE_RE.test(b.name)) { const r = await A.dig(sig, { pos: U.arr(c), tag: 'schody' }, job); if (!r.ok) return fail('schody: ' + r.why, { steps }) }
+        if (!REPLACEABLE_RE.test(b.name)) { const r = await A.dig(sig, { pos: U.arr(c), tag: 'schody', _noTunnel: true }, job); if (!r.ok) return fail('schody: ' + r.why, { steps }) }
       }
       const floor = bot.blockAt(next.offset(0, -1, 0))
       if (!floor || floor.boundingBox !== 'block') {

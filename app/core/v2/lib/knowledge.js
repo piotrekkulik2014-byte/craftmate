@@ -80,7 +80,7 @@ const ALWAYS_HOSTILE = new Set(['zombie', 'husk', 'drowned', 'zombie_villager', 
   'slime', 'magma_cube', 'phantom', 'pillager', 'vindicator', 'evoker', 'ravager', 'vex', 'blaze', 'ghast', 'guardian', 'elder_guardian',
   'hoglin', 'zoglin', 'piglin_brute', 'shulker', 'silverfish', 'endermite', 'breeze', 'creaking', 'warden', 'parched', 'camel_husk'])
 const RANGED = new Set(['skeleton', 'stray', 'bogged', 'pillager', 'witch', 'blaze', 'ghast', 'breeze', 'parched'])
-const AVOID = new Set(['warden']) // nie walczyć — uciekać
+const AVOID = new Set(['warden', 'creaking']) // nie walczyć — uciekać; creaking z serca nie ginie od ciosów (3.4.1 #50)
 
 // Jedzenie: co jeść (kolejność preferencji) i czego nie
 const BAD_FOOD = ['rotten_flesh', 'spider_eye', 'poisonous_potato', 'pufferfish', 'suspicious_stew', 'chorus_fruit']

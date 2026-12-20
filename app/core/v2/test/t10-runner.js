@@ -65,6 +65,67 @@ cfg.server.host = 'mojserwer.pl'; cfg.bot.owner = 'Piotrek'; cfg.ai.bridgeDir = 
     stop()
     r._teardown()
   })
+  await T('zasięg widzenia: 4–32 chunki albo „jak serwer”, nigdy więcej niż serwer, zmiana w locie bez ponownego łączenia', () => {
+    const r2 = new BotRunner(() => cfg, { dataDir: tmp })
+    const sent = []
+    r2.bot = { entity: {}, settings: { viewDistance: 12 }, setSettings (o) { sent.push(o.viewDistance); Object.assign(this.settings, o) } }
+    // przed wejściem (zasięg serwera nieznany): wybrany; „jak serwer” prosi o 32; zła wartość = 12
+    for (const [v, want] of [[undefined, 12], [8, 8], ['6', 6], [20, 20], [0, 32], [5, 12], [64, 12]]) { cfg.server.viewDistance = v; assert.strictEqual(r2._view(), want, String(v)) }
+    r2._serverView = 16 // serwer: view-distance=16
+    for (const [v, want] of [[20, 16], [32, 16], [16, 16], [12, 12], [4, 4], [0, 16]]) { cfg.server.viewDistance = v; assert.strictEqual(r2._view(), want, 'serwer 16, wybrane ' + v) }
+    cfg.server.viewDistance = 20
+    assert.deepStrictEqual(r2.viewInfo(), { chosen: 20, server: 16, used: 16 })
+    r2.applyView(); r2.applyView()
+    cfg.server.viewDistance = 6; r2.applyView()
+    assert.deepStrictEqual(sent, [16, 6], 'wysłane tylko przy zmianie, 20 przycięte do 16')
+    r2._serverView = 10; cfg.server.viewDistance = 0; r2.applyView() // serwer zmienił zasięg, bot „jak serwer”
+    assert.strictEqual(sent[sent.length - 1], 10)
+    r2.bot = null; r2.applyView() // bez bota – nic się nie dzieje
+    cfg.server.viewDistance = 12
+    r2.dispose()
+  })
+  await T('3.4.0 (#29): „Zatrzymaj” przy auto-dołączaniu – bot nie wraca, dopóki właściciel nie wyjdzie albo nie kliknie „Dołącz”', async () => {
+    const r2 = new BotRunner(() => cfg, { dataDir: tmp })
+    let joins = 0; let online = ['Piotrek']
+    r2._ping = async () => ({ online: true, players: online.slice(), count: online.length, max: 20 })
+    r2._connect = function () { if (this.bot) return; joins++; this.bot = { fake: true }; this._setState('online') }
+    r2._disconnect = function () { this.bot = null }
+    r2.auto = true
+    await r2._watch(); assert.strictEqual(joins, 1, 'właściciel jest → dołącza')
+    r2.stop()
+    assert.strictEqual(r2.bot, null)
+    await r2._watch(); await r2._watch(); assert.strictEqual(joins, 1, 'po „Zatrzymaj” nie wraca sam')
+    online = []; await r2._watch(); online = ['Piotrek']; await r2._watch()
+    assert.strictEqual(joins, 2, 'właściciel wyszedł i wrócił → dołącza znowu')
+    r2.stop(); r2.start(); assert.strictEqual(joins, 3, '„Dołącz” działa od razu')
+    // dwa sprawdzenia naraz (wolny ping) nie łączą dwóch botów
+    r2.stop(); online = []; await r2._watch(); online = ['Piotrek']
+    let release; r2._ping = () => new Promise(res => { release = () => res({ online: true, players: ['Piotrek'], count: 1, max: 20 }) })
+    const a = r2._watch(); const b = r2._watch(); release(); await a; await b
+    assert.strictEqual(joins, 4, 'jedno połączenie')
+    r2.auto = false; r2.dispose()
+  })
+  await T('3.4.0 (#22): Mac spał → po wybudzeniu od razu nowe połączenie i „Dlaczego: Mac spał”', async () => {
+    const r3 = new BotRunner(() => cfg, { dataDir: tmp })
+    const ended = []; r3.bot = { _client: { end: (why) => ended.push(why) } }
+    r3.onSuspend(); r3.onResume(); assert.strictEqual(ended.length, 0, 'krótka drzemka (<15 s) – połączenie zostaje')
+    r3.onSuspend(); r3._sleptAt -= 10 * 60000; r3.onResume()
+    assert.deepStrictEqual(ended, ['mac spał']); assert.strictEqual(r3.reconnectDelay, 1000)
+    r3.bot = null; r3.dispose()
+  })
+  await T('LAN: świat na tym komputerze znaleziony bez ogłoszeń (macOS blokuje sieć lokalną), zwykły serwer pominięty', async () => {
+    const lan = require('../../lan')
+    assert.deepStrictEqual(lan.parsePorts('p15463\ncjava\nf91\nn*:53809\nn127.0.0.1:25612\nn[::1]:53809\n'), [53809, 25612])
+    assert.strictEqual(lan.motdText({ text: '', extra: [{ text: 'Piotrek' }, ' - Świat'] }), 'Piotrek - Świat')
+    const mc = require('minecraft-protocol')
+    const mk = (motd) => new Promise(res => { const s = mc.createServer({ 'online-mode': false, host: '127.0.0.1', port: 0, motd, version: '1.21.11' }); s.on('listening', () => res(s)) })
+    const world = await mk('Piotrek - Nowy świat'); const plain = await mk('A Minecraft Server')
+    try {
+      const found = await lan.local(3000, [world.socketServer.address().port, plain.socketServer.address().port, 1])
+      assert.deepStrictEqual(found.map(w => [w.motd, w.host, w.port]), [['Piotrek - Nowy świat', '127.0.0.1', world.socketServer.address().port]])
+      assert.strictEqual(lan.pick(found, 'piotrek').port, world.socketServer.address().port)
+    } finally { world.close(); plain.close() }
+  })
   r.dispose()
   console.log(`\n${ok} testów OK`)
   setTimeout(() => process.exit(process.exitCode || 0), 100)
