@@ -46,6 +46,9 @@ jobs:
         id: ver
         run: node build/wersja.js
 
+      - name: Regulamin i prywatność w aplikacji (ze strony)
+        run: node build/prawo.js
+
       - name: Testy
         run: npm test
 

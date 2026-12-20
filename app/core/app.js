@@ -48,7 +48,9 @@ function setup (env) {
   runner.on('msa', (m) => send('msa', m))
   runner.on('log', (l) => send('log', l))
   runner.on('reload', () => env.reloadCode('nowa wersja rdzenia'))
-  if (S().app.autoJoin) runner.setAuto(true)
+  // 3.6.4: bot nie wchodzi do gry, dopóki regulamin i polityka prywatności nie są zaakceptowane w oknie
+  const legalOk = () => !!(S().legal && S().legal.accepted)
+  if (S().app.autoJoin && legalOk()) runner.setAuto(true)
   // podgląd „co widzi AI” (zmiana portu albo wyłączenie działa od razu po zapisie)
   let viewPort = 0; let stopWeb = () => {}
   const startWeb = () => {
@@ -58,7 +60,7 @@ function setup (env) {
     viewPort = want; stopWeb = want ? bridge.web(runner, require('./v2/lib/util'), { port: want }) : () => {}
   }
   startWeb()
-  if (env.resume) runner.start()
+  if (env.resume && legalOk()) runner.start()
 
   handle('settings:get', () => S())
   handle('settings:save', (e, s) => {
@@ -71,14 +73,14 @@ function setup (env) {
     runner._prepare()
     runner.applyView()
     if (idle() !== idleBefore) runner.flags.idleWork = idle() // 3.4.1 (#71): od razu, bez ponownego łączenia
-    runner.setAuto(!!S().app.autoJoin)
+    runner.setAuto(!!S().app.autoJoin && legalOk())
     team.sync()
     if (devBefore !== !!S().app.devMode) setTimeout(() => env.setDevMode(!!S().app.devMode), 200)
     startWeb()
     return { ok: true, restart: runner.state === 'online' && before !== conn(S()) }
   })
   handle('bot:status', () => ({ ...runner.status(), code: info(), team: team.summary() }))
-  handle('bot:start', () => { runner.start(); return true })
+  handle('bot:start', () => { if (!legalOk()) return false; runner.start(); return true })
   handle('bot:stop', () => { runner.stop(); return true })
   handle('bot:restart', () => { runner.restart(); return true })
   handle('bot:say', (e, text) => { runner.say(String(text).slice(0, 240)); return true })
@@ -130,6 +132,7 @@ function setup (env) {
       return { ok: true, path: file, name: path.basename(file) }
     } catch (e) { return { ok: false, error: e.message } }
   })
+  handle('app:quit', () => { setTimeout(() => app.quit(), 50); return true }) // 3.6.4: „Nie akceptuję” przy regulaminie
   handle('team:status', () => team.summary())
   handle('team:say', (e, nick, text) => { team.say(String(nick), String(text)); return true })
   handle('app:openUrl', (e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true })

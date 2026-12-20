@@ -812,10 +812,52 @@ function openWizard () {
   $('wizard').classList.add('show')
 }
 
+// ---------- REGULAMIN I PRYWATNOŚĆ (3.6.4) ----------
+// Przy pierwszym uruchomieniu (i gdy zmieni się wersja dokumentów) trzeba je zaakceptować, zanim cokolwiek ruszy.
+// Udostępnianie danych jest osobno i jest opcjonalne – domyślnie wyłączone; na razie zapisujemy tylko wybór.
+const PR = window.PRAWO || null
+const legalOk = () => !PR || ((S.legal || {}).accepted === PR.wersja)
+const docLang = () => { const a = (S.app || {}).lang; const sys = (navigator.language || 'pl').slice(0, 2); return ((!a || a === 'auto') ? sys : a) === 'pl' ? 'pl' : 'en' }
+let legalDone = null
+function showDoc (which) {
+  if (!PR) return
+  document.querySelectorAll('#legal .legal-tabs button').forEach(b => b.classList.toggle('on', b.dataset.doc === which))
+  const box = $('legal-doc'); box.innerHTML = PR[which][docLang()] || PR[which].en; box.scrollTop = 0
+}
+function openLegal (read, which = 'regulamin') {
+  $('legal').classList.toggle('read', !!read)
+  $('legal-title').textContent = read ? 'Regulamin i prywatność' : ((S.legal || {}).accepted ? 'Regulamin się zmienił' : 'Zanim zaczniesz')
+  $('legal-intro').classList.toggle('hidden', !!read)
+  $('legal-ok').checked = false; $('legal-yes').disabled = true
+  $('legal-share').checked = (S.privacy || {}).share === true
+  showDoc(which)
+  $('legal').classList.add('show')
+  return new Promise((resolve) => { legalDone = resolve })
+}
+function fillPrivacy () {
+  if (!$('share-data')) return
+  $('share-data').checked = (S.privacy || {}).share === true
+  const L = S.legal || {}
+  $('legal-when').textContent = L.at ? `Zaakceptowane: ${new Date(L.at).toLocaleDateString()} (wersja dokumentów ${L.accepted})` : ''
+}
+document.querySelectorAll('#legal .legal-tabs button').forEach(b => { b.onclick = () => showDoc(b.dataset.doc) })
+document.querySelectorAll('[data-legal]').forEach(b => { b.onclick = () => openLegal(true, b.dataset.legal) })
+$('legal-doc').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); if (/^https:\/\//.test(a.href)) claude.openUrl(a.href) })
+$('legal-ok').onchange = () => { $('legal-yes').disabled = !$('legal-ok').checked }
+$('legal-yes').onclick = async () => {
+  S = { ...S, legal: { accepted: PR.wersja, at: new Date().toISOString() }, privacy: { ...(S.privacy || {}), share: $('legal-share').checked } }
+  await claude.saveSettings(S); S = await claude.getSettings(); fillPrivacy()
+  $('legal').classList.remove('show'); if (legalDone) legalDone(true)
+}
+$('legal-no').onclick = () => { claude.invoke('app:quit').catch(() => window.close()) }
+$('legal-close').onclick = () => { $('legal').classList.remove('show'); if (legalDone) legalDone(false) }
+$('share-data').onchange = async () => { S = { ...S, privacy: { ...(S.privacy || {}), share: $('share-data').checked } }; await claude.saveSettings(S); S = await claude.getSettings(); fillPrivacy() }
+
 // ---------- start ----------
 ;(async () => {
   S = await claude.getSettings()
-  fill()
+  fill(); fillPrivacy()
+  if (!legalOk()) await openLegal(false) // najpierw regulamin; bez akceptacji dalej nie idziemy
   if (!S.app.configured || !S.bot.owner || (!S.server.host && !S.server.lan)) openWizard() // przy pierwszym uruchomieniu trzeba skonfigurować
   else ping()
 })()

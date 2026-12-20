@@ -357,3 +357,22 @@ button, input, select, textarea { font-size: inherit; }
 #team-list .team-row { animation: team-in 0.25s ease-out both }
 @keyframes team-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .flash, #team-list .team-row { animation: none } }
+
+/* 3.6.4: regulamin i polityka prywatności (akceptacja przy pierwszym uruchomieniu i do czytania z ustawień) */
+#legal { z-index: 30; }
+.legal-box { width: 720px; max-height: 90vh; }
+.legal-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.legal-head b { font-size: calc(18px * var(--fs)); }
+.legal-tabs { display: flex; gap: 6px; }
+.legal-tabs button.on { background: var(--accent-soft); border-color: var(--accent); }
+.legal-doc { flex: 1 1 auto; min-height: 180px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); padding: 4px 18px 14px; line-height: 1.55; background: var(--bg); }
+.legal-doc h1 { font-size: calc(20px * var(--fs)); margin: 12px 0 2px; }
+.legal-doc h2 { font-size: calc(15px * var(--fs)); margin: 16px 0 4px; }
+.legal-doc .date { color: var(--muted); font-size: 12px; margin-top: 0; }
+.legal-doc ul { padding-left: 20px; }
+.legal-accept { display: flex; flex-direction: column; gap: 8px; }
+.wiz label.chk { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
+.wiz label.chk input { margin-top: 3px; }
+.legal-accept .row, .legal-read { justify-content: flex-end; }
+#legal.read .legal-accept, #legal:not(.read) .legal-read { display: none; }
+#legal-yes:disabled { opacity: .5; cursor: default; }

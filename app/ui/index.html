@@ -458,12 +458,35 @@
       <div class="group"><h3 class="group-title">Strona Craftmate</h3>
       <div class="group-body">
         <p class="muted hint">Pobieranie (main, jasdeverp), droga do 4.0, regulamin i polityka prywatności.</p>
-        <div class="row"><button type="button" data-url="https://piotrekkulik2014-byte.github.io/craftmate/">Otwórz stronę</button><button type="button" class="link" data-url="https://piotrekkulik2014-byte.github.io/craftmate/regulamin.html">Regulamin</button><button type="button" class="link" data-url="https://piotrekkulik2014-byte.github.io/craftmate/prywatnosc.html">Polityka prywatności</button></div>
+        <div class="row"><button type="button" data-url="https://piotrekkulik2014-byte.github.io/craftmate/">Otwórz stronę</button></div>
+      </div></div>
+      <div class="group"><h3 class="group-title">Prywatność</h3>
+      <div class="group-body">
+        <label class="switch field tg-row"><input id="share-data" type="checkbox"/><span></span><em class="f-name">Udostępniaj dane o błędach, żeby ulepszać Craftmate (opcjonalne)</em></label>
+        <p class="muted hint">Domyślnie wyłączone i bez tego wszystko działa tak samo. Na razie aplikacja zapamiętuje tylko Twój wybór i niczego nie wysyła. Zanim wysyłanie ruszy (planujemy 3.8), opiszemy dokładnie, co i dokąd trafia, i zapytamy jeszcze raz.</p>
+        <p class="muted hint" id="legal-when"></p>
+        <div class="row"><button type="button" class="link" data-legal="regulamin">Regulamin</button><button type="button" class="link" data-legal="prywatnosc">Polityka prywatności</button></div>
       </div></div>
     </div>
 <div class="row savebar"><button class="primary" id="btn-save-app">Zapisz</button><span class="muted" id="app-result"></span></div>
 </section>
 </main>
+<!-- REGULAMIN I PRYWATNOŚĆ: akceptacja przy pierwszym uruchomieniu (i po zmianie dokumentów), potem do czytania -->
+<div id="legal" class="overlay">
+  <div class="wiz legal-box">
+    <div class="legal-head"><b id="legal-title">Zanim zaczniesz</b>
+      <div class="legal-tabs"><button type="button" class="on" data-doc="regulamin">Regulamin</button><button type="button" data-doc="prywatnosc">Polityka prywatności</button></div></div>
+    <p class="muted hint" id="legal-intro">Przeczytaj regulamin i politykę prywatności. Bez ich akceptacji aplikacja nie wystartuje.</p>
+    <div class="legal-doc" id="legal-doc" tabindex="0"></div>
+    <div class="legal-accept">
+      <label class="chk"><input id="legal-ok" type="checkbox"/> <span>Przeczytałem i akceptuję regulamin i politykę prywatności <b>(wymagane)</b></span></label>
+      <label class="chk"><input id="legal-share" type="checkbox"/> <span>Udostępniaj dane o błędach, żeby ulepszać Craftmate <b>(opcjonalne)</b></span></label>
+      <p class="muted hint">To drugie możesz zostawić wyłączone, wszystko działa tak samo. Na razie i tak nic nie jest wysyłane, a zmienisz to w Ustawieniach → Prywatność.</p>
+      <div class="row"><button type="button" id="legal-no">Nie akceptuję – zamknij</button><button type="button" class="primary" id="legal-yes" disabled>Akceptuję</button></div>
+    </div>
+    <div class="row legal-read"><button type="button" class="primary" id="legal-close">Zamknij</button></div>
+  </div>
+</div>
 <!-- KREATOR PIERWSZEGO URUCHOMIENIA -->
 <div id="wizard" class="overlay">
   <div class="wiz">
@@ -525,6 +548,7 @@
   <button type="button" id="dl-cancel">Anuluj</button>
 </div>
 <script src="i18n.js"></script>
+<script src="prawo.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

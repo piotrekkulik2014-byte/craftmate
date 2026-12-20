@@ -4,9 +4,16 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: aktualizacja
-wersja: 3.6.3
+wersja: 3.6.4
 
-# Co nowego – Craftmate 3.6.3
+# Co nowego – Craftmate 3.6.4
+- Regulamin i polityka prywatności są w aplikacji. Przy pierwszym uruchomieniu (i po każdej ważnej zmianie
+  dokumentów) trzeba je zaakceptować, zanim bot wejdzie do gry; „Nie akceptuję” zamyka aplikację
+- Udostępnianie danych o błędach: przy pierwszym uruchomieniu i w Ustawieniach → Prywatność, wyraźnie oznaczone
+  jako opcjonalne i domyślnie wyłączone. Na razie aplikacja zapamiętuje tylko wybór i niczego nie wysyła
+- Tekst dokumentów w aplikacji bierze się ze strony (build/prawo.js w GitHub Actions), więc zawsze jest taki sam
+
+# Wcześniej – Craftmate 3.6.3
 - Rój: Bot → Drużyna botów → „Rój”. Do 20 botów naraz, każdy dodatkowy w osobnym wątku, więc jeden nie spowalnia
   reszty. Wchodzą na serwer po kolei (następny, gdy poprzedni już wszedł; przerwę ustawiasz). Limit zależy od pamięci
   Maca. „Dodaj tyle botów” dodaje kilka naraz z nickami Nick_1, Nick_2… Wspólne zajmowanie drzew i rud działa

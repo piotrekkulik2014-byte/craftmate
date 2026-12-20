@@ -658,10 +658,25 @@ const T = [
   ['Dodaj tyle botów', 'Add this many bots', 'So viele Bots hinzufügen', 'Añadir tantos bots'],
   ['Przerwa między wejściami (s)', 'Pause between joins (s)', 'Pause zwischen Beitritten (s)', 'Pausa entre entradas (s)'],
   ['Najwyżej 5 botów naraz (główny + 4). Więcej da się w roju.', 'At most 5 bots at once (main + 4). The swarm allows more.', 'Höchstens 5 Bots gleichzeitig (Haupt-Bot + 4). Im Schwarm gehen mehr.', 'Como máximo 5 bots a la vez (principal + 4). En el enjambre caben más.'],
+  ['Prywatność', 'Privacy', 'Datenschutz', 'Privacidad'],
+  ['Udostępniaj dane o błędach, żeby ulepszać Craftmate (opcjonalne)', 'Share error data to improve Craftmate (optional)', 'Fehlerdaten teilen, um Craftmate zu verbessern (optional)', 'Compartir datos de errores para mejorar Craftmate (opcional)'],
+  ['Udostępniaj dane o błędach, żeby ulepszać Craftmate', 'Share error data to improve Craftmate', 'Fehlerdaten teilen, um Craftmate zu verbessern', 'Compartir datos de errores para mejorar Craftmate'],
+  ['Domyślnie wyłączone i bez tego wszystko działa tak samo. Na razie aplikacja zapamiętuje tylko Twój wybór i niczego nie wysyła. Zanim wysyłanie ruszy (planujemy 3.8), opiszemy dokładnie, co i dokąd trafia, i zapytamy jeszcze raz.', 'Off by default, and everything works the same without it. For now the app only remembers your choice and sends nothing. Before sending starts (planned for 3.8), we will describe exactly what goes where and ask you again.', 'Standardmäßig aus, und ohne das funktioniert alles genauso. Vorerst merkt sich die App nur deine Wahl und sendet nichts. Bevor das Senden beginnt (geplant für 3.8), beschreiben wir genau, was wohin geht, und fragen dich noch einmal.', 'Desactivado por defecto, y todo funciona igual sin ello. Por ahora la app solo recuerda tu elección y no envía nada. Antes de que empiece el envío (previsto para la 3.8), describiremos exactamente qué se envía y adónde, y te preguntaremos otra vez.'],
+  ['Zanim zaczniesz', 'Before you start', 'Bevor du anfängst', 'Antes de empezar'],
+  ['Regulamin się zmienił', 'The terms have changed', 'Die Bedingungen haben sich geändert', 'Los términos han cambiado'],
+  ['Regulamin i prywatność', 'Terms and privacy', 'Bedingungen und Datenschutz', 'Términos y privacidad'],
+  ['Przeczytaj regulamin i politykę prywatności. Bez ich akceptacji aplikacja nie wystartuje.', 'Read the terms and the privacy policy. The app will not start until you accept them.', 'Lies die Nutzungsbedingungen und die Datenschutzerklärung. Ohne deine Zustimmung startet die App nicht.', 'Lee los términos y la política de privacidad. La app no se iniciará hasta que los aceptes.'],
+  ['Przeczytałem i akceptuję regulamin i politykę prywatności', 'I have read and accept the terms and the privacy policy', 'Ich habe die Nutzungsbedingungen und die Datenschutzerklärung gelesen und akzeptiere sie', 'He leído y acepto los términos y la política de privacidad'],
+  ['(wymagane)', '(required)', '(erforderlich)', '(obligatorio)'],
+  ['(opcjonalne)', '(optional)', '(optional)', '(opcional)'],
+  ['To drugie możesz zostawić wyłączone, wszystko działa tak samo. Na razie i tak nic nie jest wysyłane, a zmienisz to w Ustawieniach → Prywatność.', 'You can leave the second one off, everything works the same. Nothing is sent for now anyway, and you can change it in Settings → Privacy.', 'Das Zweite kannst du ausgeschaltet lassen, alles funktioniert genauso. Vorerst wird ohnehin nichts gesendet, und du kannst es unter Einstellungen → Datenschutz ändern.', 'Puedes dejar la segunda opción desactivada, todo funciona igual. Por ahora no se envía nada, y puedes cambiarlo en Ajustes → Privacidad.'],
+  ['Nie akceptuję – zamknij', 'I don’t accept – quit', 'Ich akzeptiere nicht – beenden', 'No acepto: cerrar'],
+  ['Akceptuję', 'I accept', 'Ich akzeptiere', 'Acepto'],
 ]
 const LANGS = { pl: 0, en: 1, de: 2, es: 3 }
 const DICT = {}; for (const row of T) DICT[row[0]] = row
 const PATTERNS = [ // teksty z liczbami
+  [/^Zaakceptowane: (.+) \(wersja dokumentów (.+)\)$/, ['', 'Accepted: $1 (documents version $2)', 'Akzeptiert: $1 (Dokumentversion $2)', 'Aceptado: $1 (versión de los documentos $2)']],
   [/^Najwyżej (\d+) botów naraz na tym Macu \(główny \+ (\d+)\)\.$/, ['', 'At most $1 bots at once on this Mac (main + $2).', 'Höchstens $1 Bots gleichzeitig auf diesem Mac (Haupt-Bot + $2).', 'Como máximo $1 bots a la vez en este Mac (principal + $2).']],
   [/^wersja z GitHuba · aplikacja \(biblioteki\): (.+) · kod: (.+)$/, ['', 'version from GitHub · app (libraries): $1 · code: $2', 'Version von GitHub · App (Bibliotheken): $1 · Code: $2', 'versión de GitHub · app (bibliotecas): $1 · código: $2']],
   [/^Teraz: (\d+) chunk(?:ów|i) – serwer pozwala na (\d+)$/, ['', 'Now: $1 chunks – the server allows $2', 'Jetzt: $1 Chunks – der Server erlaubt $2', 'Ahora: $1 chunks – el servidor permite $2']],

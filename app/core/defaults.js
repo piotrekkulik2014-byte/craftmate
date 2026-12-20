@@ -4,6 +4,8 @@ module.exports = () => ({
   server: { host: '', port: 25565, version: 'auto', lan: false, viewDistance: 12 },   // host: IP albo domena; lan: szukaj otwartego świata LAN (port sam); viewDistance: 12 | 8 | 6 chunków
   bot: { username: 'Craftmate', owner: '', obeyOthers: true, auth: 'offline', aliases: [] }, // auth: offline | microsoft
   // 3.5 drużyna: dodatkowe boty [{ username, mode: 'razem'|'osobno', auth, enabled, aliases, settings: { ai, behavior } }]
+  legal: {}, // 3.6.4: { accepted: wersja dokumentów, at } – ustawia okno po akceptacji regulaminu i polityki prywatności
+  privacy: { share: false }, // 3.6.4: udostępnianie danych o błędach – opcjonalne, domyślnie wyłączone (na razie nic nie wysyła)
   team: { sameSettings: true, greet: false, swarm: false, joinDelay: 5, bots: [] }, // 3.6.3: rój (do 20 botów w osobnych wątkach) tylko po włączeniu; // 3.5: powitanie na czacie publicznym tylko na życzenie (na cudzych serwerach wygląda jak spam)
   ai: {
     enabled: true,
