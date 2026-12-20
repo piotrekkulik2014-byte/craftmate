@@ -63,7 +63,7 @@ module.exports.LAB = {
       ideas: ['Pobieranie zwykłymi plikami, starsze wersje na GitHubie', 'Regulamin i polityka prywatności w aplikacji', 'Sprawdzanie tłumaczeń przy każdym wydaniu'] },
     { v: '3.6.3', what: 'Rój: do 20 botów naraz, każdy w osobnym wątku, wchodzą na serwer po kolei', status: 'done',
       ideas: ['Limit botów zależny od pamięci Maca', '„Dodaj tyle botów” – kilka naraz z gotowymi nickami', 'Wspólne zajmowanie drzew i rud między wątkami'] },
-    { v: '3.6.6', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'next',
+    { v: '3.6.9', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'next',
       ideas: ['Walka w grupie: lepsze ustawianie się i wybór celu przeciw kilku graczom', 'Test A/B z otwartym projektem AI do Minecrafta – brać to, co lepsze', 'Bot sam proponuje ulepszenia z dziennika decyzji'] },
     { v: '3.7', what: 'Wersja na Windowsa (potem Linux)', status: 'planned',
       ideas: ['Instalator .exe z tym samym wyglądem', 'Wspólne ustawienia i pamięć świata między komputerami', 'Linux (AppImage) po Windowsie'] },

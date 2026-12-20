@@ -44,14 +44,20 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
 </div></nav>
 
 <style>
-#top{background:var(--bg);overflow:hidden}
-.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(38px,5.6vw,64px);letter-spacing:-.03em;line-height:1.04}
-.hero p.lead{font-size:clamp(17px,1.6vw,19px);line-height:1.55;color:var(--dim);max-width:34rem;margin:20px 0 32px}
-.hero .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#top{background:var(--bg);overflow:hidden;padding-bottom:0}
+.hero{text-align:center;display:flex;flex-direction:column;align-items:center}
+.hero h1{font-size:clamp(40px,7vw,88px);letter-spacing:-.035em;line-height:1.02;max-width:14ch}
+.hero h1 .w{display:inline-block;white-space:pre}
+.hero p.lead{font-size:clamp(17px,1.8vw,21px);line-height:1.5;color:var(--dim);max-width:36rem;margin:24px auto 32px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .hero small{display:block;color:var(--dim);margin-top:16px;font-size:13px}
-.scene{width:100%;height:auto;display:block}
-.shot{display:block;width:100%;height:auto;border-radius:var(--hero-zaokraglenie);border:var(--border) solid var(--line)}.hidden{display:none!important}
+/* scena na niebie: jedyne miejsce z kolorem; przy przewijaniu lekko się przybliża (--ruch-skala) */
+.stage{position:relative;width:min(100%,1080px);margin-top:clamp(40px,6vw,72px);border-radius:var(--radius) var(--radius) 0 0;overflow:hidden;
+  background:linear-gradient(to bottom,var(--niebo-gora),var(--niebo-dol));transform-origin:50% 0;will-change:transform}
+.stage .scene{width:100%;max-width:720px;margin:0 auto;display:block;padding-top:24px}
+.stage .cloud{position:absolute;fill:rgba(255,255,255,.75)}
+.scene{height:auto;display:block}
+.shot{display:block;width:100%;height:auto}.hidden{display:none!important}
 /* dochodzące boty (rój): rodzaj ruchu = --anim-styl, czasy = --anim-czas/--anim-odstep/--anim-start z wyglad.css */
 .scene .nowy{transform-box:fill-box;transform-origin:50% 100%;animation:var(--dur) cubic-bezier(.22,1,.36,1) calc(var(--start) + var(--i) * var(--gap)) both}
 .scene .nowy.pop{animation-name:w-pop}.scene .nowy.spadanie{animation-name:w-spad}
@@ -62,32 +68,106 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
 @keyframes w-wjazd{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
 #isl.znikaj .nowy{animation:w-out .45s ease-in both}
 @keyframes w-out{to{opacity:0;transform:scale(.6)}}
-@media(max-width:820px){.hero{grid-template-columns:1fr}.scene{max-width:520px;margin:auto}}
 </style>
 <header id="top" class="band"><div class="wrap hero">
-  <div>
-    <h1 data-t="hero.h">Bot, który gra z Tobą w Minecrafta</h1>
-    <p class="lead" data-t="hero.p">Wpisujesz adres serwera, a Craftmate wchodzi do gry jako drugi gracz. Zetnie drzewa, postawi dom, upiecze chleb i pogada na czacie. Akacji nie lubi, ale jak bardzo poprosisz, to ją zetnie.</p>
-    <div class="cta">
-      <a class="btn main" id="hero-dl" href="#pobierz" data-t="hero.cta">Pobierz na Maca</a>
-      <a class="btn ghost" href="#co-umie" data-t="hero.more">Zobacz, co umie</a>
-    </div>
-    <small id="hero-ver" data-t="hero.req">Mac z M1 lub nowszy · Minecraft Java 26.1.2</small>
+  <h1 data-t="hero.h" id="hero-h">Bot, który gra z Tobą w Minecrafta</h1>
+  <p class="lead" data-t="hero.p" data-r>Wpisujesz adres serwera, a Craftmate wchodzi do gry jako drugi gracz. Zetnie drzewa, postawi dom, upiecze chleb i pogada na czacie. Akacji nie lubi, ale jak bardzo poprosisz, to ją zetnie.</p>
+  <div class="cta" data-r style="--d:1">
+    <a class="btn main" id="hero-dl" href="#pobierz" data-t="hero.cta">Pobierz na Maca</a>
+    <a class="btn ghost" href="#co-umie" data-t="hero.more">Zobacz, co umie</a>
   </div>
-  <img class="shot hidden" id="shot" alt="Craftmate w grze: bot i gracz na serwerze" decoding="async">
-  <svg class="scene" viewBox="40 -34 460 452" role="img" aria-label="Bot Craftmate i gracz na wyspie z bloków">
-    <g id="isl"></g>
-    <g id="tags"></g>
-    <g class="chat" transform="translate(110 374)">
-      <rect id="chat-bg" x="0" y="0" width="300" height="30" style="fill:rgba(0,0,0,.5)"/>
-      <text id="chat-tx" x="10" y="20" style="font-family:var(--font-pixel),monospace;font-size:14px;fill:#f3f0e8"><tspan style="fill:var(--grass)">&lt;AI&gt;</tspan> <tspan data-t="hero.bubble">Mam 16 kłód, wracam!</tspan></text>
-    </g>
-  </svg>
+  <small id="hero-ver" data-t="hero.req" data-r style="--d:2">Mac z M1 lub nowszy · Minecraft Java 26.1.2</small>
+  <div class="stage" id="stage" data-r style="--d:3">
+    <svg class="cloud" viewBox="0 0 64 16" style="width:120px;left:8%;top:12%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
+    <svg class="cloud" viewBox="0 0 64 16" style="width:84px;right:10%;top:22%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
+    <img class="shot hidden" id="shot" alt="Craftmate w grze: bot i gracz na serwerze" decoding="async">
+    <svg class="scene" viewBox="40 -34 460 452" role="img" aria-label="Bot Craftmate i gracz na wyspie z bloków">
+      <g id="isl"></g>
+      <g id="tags"></g>
+      <g class="chat" transform="translate(110 374)">
+        <rect id="chat-bg" x="0" y="0" width="300" height="30" style="fill:rgba(0,0,0,.5)"/>
+        <text id="chat-tx" x="10" y="20" style="font-family:var(--font-pixel),monospace;font-size:14px;fill:#f3f0e8"><tspan style="fill:var(--grass)">&lt;AI&gt;</tspan> <tspan data-t="hero.bubble">Mam 16 kłód, wracam!</tspan></text>
+      </g>
+    </svg>
+  </div>
 </div></header>
 
 <style>
-#pobierz{background:var(--bg2)}
-#pobierz h2,#co-umie h2,#plan h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.02em;margin-bottom:12px}
+/* jasne sekcje: te same komponenty, inne zmienne */
+.light{--bg:var(--jasne-tlo);--bg2:var(--jasne-tlo);--card:var(--jasne-karta);--ink:var(--jasne-tekst);--dim:var(--jasne-przygaszony);--line:var(--jasne-linia);--star:var(--jasne-link);background:var(--jasne-tlo);color:var(--jasne-tekst)}
+/* CZAT: rozmowa pojawia się linijka po linijce, gdy sekcja wjedzie na ekran */
+#czat .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:center}
+#czat h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.03em;line-height:1.04}
+#czat p.sub{margin-top:20px}
+.log{background:#1b1a17;border-radius:var(--radius);padding:24px;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;font:16px/1.4 var(--font-pixel),monospace;color:#f3f0e8;box-shadow:0 24px 48px rgba(40,30,10,.18)}
+.log div{opacity:0;transform:translateY(8px);transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1)}
+.log div.on{opacity:1;transform:none}
+.log .ty{color:#9fc6e8}.log .ai{color:var(--grass)}
+.log .typing{display:flex;gap:4px;height:12px;align-items:center}.log .typing i{width:6px;height:6px;background:#8a847a;animation:kropka 1s infinite alternate}
+.log .typing i:nth-child(2){animation-delay:.2s}.log .typing i:nth-child(3){animation-delay:.4s}
+@keyframes kropka{to{opacity:.25}}
+@media(max-width:820px){#czat .wrap{grid-template-columns:1fr}}
+/* LICZBY */
+#liczby .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:32px}
+.num b{display:block;font:500 clamp(56px,8vw,104px)/1 var(--font-head),var(--font-body),sans-serif;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.num span{display:block;margin-top:12px;color:var(--dim);font-size:17px;max-width:16rem}
+.num:first-child b{color:var(--grass)}
+/* GALERIA zrzutów (zrzut-1.png…zrzut-3.png w site/); bez plików sekcja się chowa */
+#galeria .shots{display:grid;grid-auto-flow:column;grid-auto-columns:min(80%,720px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+#galeria img{width:100%;border-radius:var(--radius);scroll-snap-align:start;display:block}
+/* POJAWIANIE SIĘ przy przewijaniu (wyłączysz w wyglad.css: --ruch: 0) */
+html.ruch [data-r]{opacity:0;transform:translateY(var(--ruch-dystans));transition:opacity var(--ruch-czas) cubic-bezier(.22,1,.36,1) calc(var(--d,0) * 90ms),transform var(--ruch-czas) cubic-bezier(.22,1,.36,1) calc(var(--d,0) * 90ms)}
+html.ruch [data-r].in{opacity:1;transform:none}
+html.ruch #hero-h .w{opacity:0;transform:translateY(.35em);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
+html.ruch #hero-h.in .w{opacity:1;transform:none}
+</style>
+<section id="czat" class="band light"><div class="wrap">
+  <div data-r>
+    <h2 data-t="cz.h">Piszesz na czacie. On robi.</h2>
+    <p class="sub" data-t="cz.p">Bez komend do zapamiętania. Piszesz zwykłe zdania, a zanim zrobi coś, czego nie da się cofnąć, bot najpierw pyta.</p>
+  </div>
+  <div class="log" id="log" data-r style="--d:1" aria-label="Przykładowa rozmowa z botem na czacie">
+    <div><span class="ty">&lt;Ty&gt;</span> Craftmate, zbuduj dom</div>
+    <div><span class="ai">&lt;AI&gt;</span> Zbuduję dom z drewna: dąb. Pasuje?</div>
+    <div><span class="ty">&lt;Ty&gt;</span> tak</div>
+    <div><span class="ai">&lt;AI&gt;</span> Buduję. Najpierw zetnę kilka drzew</div>
+    <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</div></section>
+
+<section id="liczby" class="band"><div class="wrap">
+  <div class="num" data-r><b data-n="20">20</b><span data-t="n1">botów naraz w trybie roju</span></div>
+  <div class="num" data-r style="--d:1"><b data-n="4">4</b><span data-t="n2">języki: polski, angielski, niemiecki i hiszpański</span></div>
+  <div class="num" data-r style="--d:2"><b>0</b><span data-t="n3">plików i statystyk, które trafiają do nas</span></div>
+</div></section>
+
+<section id="galeria" class="band light hidden"><div class="wrap">
+  <h2 data-t="gal.h" data-r>W grze</h2>
+  <div class="shots" id="shots"></div>
+</div></section>
+
+<style>
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.f{background:var(--card);border-radius:var(--radius);padding:28px;transition:transform .2s cubic-bezier(.22,1,.36,1)}.f:hover{transform:translateY(-2px)}
+.f h3{font-size:22px;margin-bottom:8px;letter-spacing:-.01em}
+.f p{margin:0;color:var(--dim);font-size:15px}
+</style>
+<section id="co-umie" class="band light"><div class="wrap">
+  <h2 data-r data-t="ft.h">Co potrafi</h2>
+  <p class="sub" data-t="ft.p">Proste rzeczy robi od razu. Z trudniejszymi radzi sobie z pomocą AI: lokalnego modelu na Twoim komputerze albo usługi, którą sam wybierzesz.</p>
+  <div class="feat">
+    <div class="f" data-r style="--d:0"><h3 data-t="f1.h">Robi swoje</h3><p data-t="f1.p">Zbiera drewno i kamień, buduje dom (z jednego rodzaju drewna, bo inaczej brzydko), zakłada farmę, piecze chleb i chowa rzeczy do skrzyni.</p></div>
+    <div class="f" data-r style="--d:1"><h3 data-t="f2.h">Gada na czacie</h3><p data-t="f2.p">Odzywa się, jak napiszesz jego imię. Zanim zrobi coś, czego nie da się cofnąć, pyta. Wystarczy odpisać „tak” albo „nie”.</p></div>
+    <div class="f" data-r style="--d:2"><h3 data-t="f3.h">Nie daje się łatwo zabić</h3><p data-t="f3.p">Broni siebie i Ciebie, ucieka, kiedy wrogów jest za dużo, je, gdy jest głodny. Po śmierci wraca po swoje rzeczy.</p></div>
+    <div class="f" data-r style="--d:0"><h3 data-t="f4.h">Pamięta, gdzie co jest</h3><p data-t="f4.p">Napiszesz „tu jest kuźnia”, to zapamięta. Domy, skrzynie, łóżka i wioski pamięta osobno na każdym serwerze.</p></div>
+    <div class="f" data-r style="--d:1"><h3 data-t="f5.h">Może ich być kilka</h3><p data-t="f5.p">Z jednej aplikacji puścisz pięć botów, a w trybie roju nawet dwadzieścia. Pomagają głównemu albo robią swoje.</p></div>
+    <div class="f" data-r style="--d:2"><h3 data-t="f6.h">Nic do nas nie wysyła</h3><p data-t="f6.p">Wszystko dzieje się na Twoim Macu. Klucze do AI są zaszyfrowane, a do nas nie trafia żaden plik ani statystyka.</p></div>
+  </div>
+</div></section>
+
+<style>
+#pobierz{background:var(--bg)}
+#pobierz h2,#co-umie h2,#plan h2,#galeria h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.03em;line-height:1.04;margin-bottom:16px}
 .sub{color:var(--dim);max-width:40rem;margin:0 0 32px}
 .dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .card{background:var(--card);border:var(--border) solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;gap:8px}
@@ -107,24 +187,24 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
 .steps b{color:var(--ink)}
 </style>
 <section id="pobierz" class="band"><div class="wrap">
-  <h2 data-t="dl.h">Pobieranie</h2>
+  <h2 data-r data-t="dl.h">Pobieranie</h2>
   <p class="sub" data-t="dl.p">Nie wiesz, co wybrać? Bierz pierwszą. Aktualizacje aplikacja ściąga potem sama.</p>
   <div class="dl">
-    <article class="card rec">
+    <article class="card rec" data-r>
       <span class="tag" data-t="dl.rec">Polecamy</span>
       <h3 data-t="dl.main">Główna wersja</h3>
       <p data-t="dl.main.p">Ta jest sprawdzona. Zanim wyjdzie, bot musi przejść test na prawdziwym serwerze, więc rzadziej coś się sypie.</p>
       <div class="ver" id="v-main">&nbsp;</div>
       <div class="acts"><a class="btn main" id="dl-main" href="#" data-t="dl.dmg">Pobierz .dmg</a><a class="small" id="zip-main" href="#">.zip</a></div>
     </article>
-    <article class="card">
+    <article class="card" data-r style="--d:1">
       <span class="tag n">Nightly</span>
       <h3>jasdeverp</h3>
       <p data-t="dl.jas.p">Wersja, którą rozwija jasdeverp. Nowości są tu wcześniej, ale czasem coś jeszcze nie działa.</p>
       <div class="ver" id="v-jas">&nbsp;</div>
       <div class="acts"><a class="btn ghost" id="dl-jas" href="#" data-t="dl.dmg">Pobierz .dmg</a><a class="small" id="zip-jas" href="#">.zip</a></div>
     </article>
-    <article class="card">
+    <article class="card" data-r style="--d:2">
       <span class="tag d" data-t="dl.soon">Wkrótce</span>
       <h3 data-t="dl.dev">Deweloperska</h3>
       <p data-t="dl.dev.p">Wszystkie ustawienia odblokowane, razem z eksperymentami. Pojawi się w 3.8, razem z trybem prostym i eksperckim.</p>
@@ -141,29 +221,16 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
   </ol>
 </div></section>
 
-<style>
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 24px}
-.f{border-top:var(--border) solid var(--line);padding:20px 0 8px}
-.f h3{font-size:19px;margin-bottom:8px}
-.f p{margin:0;color:var(--dim);font-size:15px}
-</style>
-<section id="co-umie" class="band"><div class="wrap">
-  <h2 data-t="ft.h">Co potrafi</h2>
-  <p class="sub" data-t="ft.p">Proste rzeczy robi od razu. Z trudniejszymi radzi sobie z pomocą AI: lokalnego modelu na Twoim komputerze albo usługi, którą sam wybierzesz.</p>
-  <div class="feat">
-    <div class="f"><h3 data-t="f1.h">Robi swoje</h3><p data-t="f1.p">Zbiera drewno i kamień, buduje dom (z jednego rodzaju drewna, bo inaczej brzydko), zakłada farmę, piecze chleb i chowa rzeczy do skrzyni.</p></div>
-    <div class="f"><h3 data-t="f2.h">Gada na czacie</h3><p data-t="f2.p">Odzywa się, jak napiszesz jego imię. Zanim zrobi coś, czego nie da się cofnąć, pyta. Wystarczy odpisać „tak” albo „nie”.</p></div>
-    <div class="f"><h3 data-t="f3.h">Nie daje się łatwo zabić</h3><p data-t="f3.p">Broni siebie i Ciebie, ucieka, kiedy wrogów jest za dużo, je, gdy jest głodny. Po śmierci wraca po swoje rzeczy.</p></div>
-    <div class="f"><h3 data-t="f4.h">Pamięta, gdzie co jest</h3><p data-t="f4.p">Napiszesz „tu jest kuźnia”, to zapamięta. Domy, skrzynie, łóżka i wioski pamięta osobno na każdym serwerze.</p></div>
-    <div class="f"><h3 data-t="f5.h">Może ich być kilka</h3><p data-t="f5.p">Z jednej aplikacji puścisz pięć botów, a w trybie roju nawet dwadzieścia. Pomagają głównemu albo robią swoje.</p></div>
-    <div class="f"><h3 data-t="f6.h">Nic do nas nie wysyła</h3><p data-t="f6.p">Wszystko dzieje się na Twoim Macu. Klucze do AI są zaszyfrowane, a do nas nie trafia żaden plik ani statystyka.</p></div>
-  </div>
-</div></section>
+
 
 <style>
-#plan{background:var(--bg2)}
-.road{display:grid;gap:0;margin-top:8px;border-top:var(--border) solid var(--line)}
-.r{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:var(--border) solid var(--line);padding:14px 4px}
+
+.road{display:grid;gap:0;margin-top:8px;position:relative;padding-left:28px}
+.road::before{content:"";position:absolute;left:7px;top:22px;bottom:22px;width:2px;background:var(--line)}
+.road .fill{position:absolute;left:7px;top:22px;width:2px;height:calc((100% - 44px) * var(--p,0));background:var(--grass);transition:height .1s linear}
+.r{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:var(--border) solid var(--line);padding:16px 4px}
+.r::before{content:"";position:absolute;left:-26px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.r.done::before{background:var(--grass);border-color:var(--grass)}.r.next::before{border-color:var(--grass)}
 .r b{font:500 17px var(--font-body),system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .r span{color:var(--ink)}
 .r em{font-style:normal;font-size:13px;color:var(--dim)}
@@ -174,8 +241,8 @@ footer{padding:28px max(5vw,16px);border-top:var(--border) solid var(--line);col
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
 footer a{color:var(--dim)}
 </style>
-<section id="plan" class="band"><div class="wrap">
-  <h2 data-t="pl.h">Co dalej</h2>
+<section id="plan" class="band light"><div class="wrap">
+  <h2 data-r data-t="pl.h">Co dalej</h2>
   <p class="sub" data-t="pl.p">Do 3.9 dokładamy nowe rzeczy. Potem już tylko łatamy błędy, a 4.0 będzie pierwszą publiczną wersją.</p>
   <div class="road" id="road"></div>
 </div></section>
@@ -194,16 +261,16 @@ const REPO = 'piotrekkulik2014-byte/craftmate'
 const GH = 'https://github.com/' + REPO
 const ASSET = 'Craftmate-mac-arm64'
 const L = {
-  en: {"nav.dl": "Download", "nav.feat": "What it does", "nav.plan": "What's next", "hero.h": "A bot that plays Minecraft with you", "hero.p": "Type in your server address and Craftmate joins as a second player. It chops trees, builds a house, bakes bread and chats with you. It doesn't like acacia, but if you really ask, it'll cut it down.", "hero.cta": "Download for Mac", "hero.more": "See what it does", "hero.req": "Mac with M1 or newer · Minecraft Java 26.1.2", "hero.ty": "You", "hero.bubble": "Got 16 logs, coming back!", "dl.h": "Downloads", "dl.p": "Not sure which one? Take the first. The app grabs updates on its own after that.", "dl.rec": "We recommend", "dl.main": "Main version", "dl.main.p": "This one is tested. Before it ships, the bot has to pass a test on a real server, so things break less often.", "dl.dmg": "Download .dmg", "dl.jas.p": "The version jasdeverp works on. New stuff shows up here first, but sometimes something doesn't work yet.", "dl.soon": "Coming soon", "dl.dev": "Developer", "dl.dev.p": "Every setting unlocked, experiments included. Comes in 3.8, together with simple and expert mode.", "dl.fine": "For now only Macs with an Apple chip (M1 and newer). Windows is planned for 3.7.", "dl.older": "Older versions are on GitHub", "st.1": "<b>Open the .dmg file</b> and drag Craftmate to Applications.", "st.2": "<b>Mac won't open it?</b> Go to System Settings, then Privacy & Security, and click “Open Anyway”.", "st.3": "<b>Go through the setup.</b> Nickname, server or LAN world, and which AI to use. Takes a minute.", "st.4": "<b>In the game</b> write “help” to the bot and it will tell you what it can do.", "ft.h": "What it can do", "ft.p": "Simple things it does right away. Harder ones it works out with AI: a local model on your computer or a service you pick.", "f1.h": "Gets on with it", "f1.p": "Gathers wood and stone, builds a house (from one kind of wood, otherwise it looks bad), starts a farm, bakes bread and puts things away in chests.", "f2.h": "Talks in chat", "f2.p": "Answers when you write its name. Before doing anything that can't be undone, it asks. Just reply “yes” or “no”.", "f3.h": "Hard to kill", "f3.p": "Defends itself and you, runs when there are too many enemies, eats when it's hungry. After dying it goes back for its stuff.", "f4.h": "Remembers where things are", "f4.p": "Write “the forge is here” and it remembers. Houses, chests, beds and villages are kept separately for every server.", "f5.h": "Bring a few", "f5.p": "One app can run five bots, and in swarm mode as many as twenty. They help the main one or do their own thing.", "f6.h": "Sends us nothing", "f6.p": "Everything happens on your Mac. AI keys are encrypted, and no files or stats ever reach us.", "pl.h": "What's next", "pl.p": "Until 3.9 we keep adding new things. After that we only fix bugs, and 4.0 will be the first public version.", "ft.terms": "Terms", "ft.priv": "Privacy", "ft.note": "Made by Piotrek and jasdeverp. A fan project, not affiliated with Mojang, Microsoft or Anthropic. Minecraft is a trademark of Mojang.", "v": "Version", "none": "no release yet", "done": "released", "next": "next", "plan": "planned"},
-  de: {"nav.dl": "Download", "nav.feat": "Was er kann", "nav.plan": "Was kommt", "hero.h": "Ein Bot, der mit dir Minecraft spielt", "hero.p": "Du gibst die Serveradresse ein und Craftmate kommt als zweiter Spieler ins Spiel. Er fällt Bäume, baut ein Haus, backt Brot und quatscht im Chat. Akazien mag er nicht, aber wenn du ihn wirklich bittest, fällt er sie.", "hero.cta": "Für Mac laden", "hero.more": "Was er kann", "hero.req": "Mac mit M1 oder neuer · Minecraft Java 26.1.2", "hero.ty": "Du", "hero.bubble": "16 Stämme, ich komme!", "dl.h": "Downloads", "dl.p": "Unsicher? Nimm die erste. Updates holt sich die App danach selbst.", "dl.rec": "Empfohlen", "dl.main": "Hauptversion", "dl.main.p": "Die ist getestet. Bevor sie erscheint, muss der Bot einen Test auf einem echten Server bestehen.", "dl.dmg": ".dmg laden", "dl.jas.p": "Die Version, an der jasdeverp arbeitet. Neues gibt es hier zuerst, aber manchmal klappt noch nicht alles.", "dl.soon": "Bald", "dl.dev": "Entwickler", "dl.dev.p": "Alle Einstellungen frei, Experimente inklusive. Kommt in 3.8, zusammen mit dem einfachen und dem Expertenmodus.", "dl.fine": "Vorerst nur Macs mit Apple-Chip (M1 und neuer). Windows ist für 3.7 geplant.", "dl.older": "Ältere Versionen gibt es auf GitHub", "st.1": "<b>Öffne die .dmg-Datei</b> und zieh Craftmate in Programme.", "st.2": "<b>Mac öffnet es nicht?</b> Geh in die Systemeinstellungen, dann Datenschutz & Sicherheit, und klick auf „Trotzdem öffnen“.", "st.3": "<b>Geh die Einrichtung durch.</b> Name, Server oder LAN-Welt und die KI. Dauert eine Minute.", "st.4": "<b>Im Spiel</b> schreib dem Bot „help“, dann sagt er, was er kann.", "ft.h": "Was er kann", "ft.p": "Einfaches macht er sofort. Schwierigeres löst er mit KI: einem lokalen Modell auf deinem Rechner oder einem Dienst deiner Wahl.", "f1.h": "Macht sein Ding", "f1.p": "Sammelt Holz und Stein, baut ein Haus (aus einer Holzart, sonst sieht es schlimm aus), legt eine Farm an, backt Brot und räumt Sachen in Kisten.", "f2.h": "Redet im Chat", "f2.p": "Er meldet sich, wenn du seinen Namen schreibst. Vor allem, was sich nicht rückgängig machen lässt, fragt er nach. „Ja“ oder „nein“ reicht.", "f3.h": "Nicht leicht totzukriegen", "f3.p": "Verteidigt sich und dich, haut ab, wenn es zu viele Gegner sind, isst bei Hunger. Nach dem Tod holt er seine Sachen.", "f4.h": "Weiß, wo was ist", "f4.p": "Schreib „hier ist die Schmiede“ und er merkt es sich. Häuser, Kisten, Betten und Dörfer merkt er sich für jeden Server einzeln.", "f5.h": "Gern auch mehrere", "f5.p": "Eine App kann fünf Bots laufen lassen, im Schwarm-Modus sogar zwanzig. Sie helfen dem Hauptbot oder machen ihr eigenes Ding.", "f6.h": "Schickt uns nichts", "f6.p": "Alles passiert auf deinem Mac. KI-Schlüssel sind verschlüsselt, und keine Dateien oder Statistiken landen bei uns.", "pl.h": "Was kommt", "pl.p": "Bis 3.9 kommen neue Sachen dazu. Danach beheben wir nur noch Fehler, und 4.0 wird die erste öffentliche Version.", "ft.terms": "Bedingungen", "ft.priv": "Datenschutz", "ft.note": "Gemacht von Piotrek und jasdeverp. Ein Fanprojekt, nicht verbunden mit Mojang, Microsoft oder Anthropic. Minecraft ist eine Marke von Mojang.", "v": "Version", "none": "noch keine Version", "done": "erschienen", "next": "als Nächstes", "plan": "geplant"},
-  es: {"nav.dl": "Descargar", "nav.feat": "Qué hace", "nav.plan": "Lo que viene", "hero.h": "Un bot que juega Minecraft contigo", "hero.p": "Escribes la dirección del servidor y Craftmate entra como segundo jugador. Tala árboles, construye una casa, hornea pan y charla contigo. La acacia no le gusta, pero si se lo pides de verdad, la tala.", "hero.cta": "Descargar para Mac", "hero.more": "Mira lo que hace", "hero.req": "Mac con M1 o posterior · Minecraft Java 26.1.2", "hero.ty": "Tú", "hero.bubble": "¡16 troncos, ya vuelvo!", "dl.h": "Descargas", "dl.p": "¿No sabes cuál? Coge la primera. Después la app se actualiza sola.", "dl.rec": "Recomendada", "dl.main": "Versión principal", "dl.main.p": "Esta está probada. Antes de salir, el bot tiene que pasar una prueba en un servidor real.", "dl.dmg": "Descargar .dmg", "dl.jas.p": "La versión en la que trabaja jasdeverp. Las novedades llegan aquí antes, pero a veces algo aún no funciona.", "dl.soon": "Pronto", "dl.dev": "Desarrollo", "dl.dev.p": "Todos los ajustes desbloqueados, experimentos incluidos. Llega en la 3.8, junto al modo simple y el experto.", "dl.fine": "De momento solo Macs con chip de Apple (M1 y posteriores). Windows está previsto para la 3.7.", "dl.older": "Las versiones anteriores están en GitHub", "st.1": "<b>Abre el archivo .dmg</b> y arrastra Craftmate a Aplicaciones.", "st.2": "<b>¿El Mac no lo abre?</b> Ve a Ajustes del Sistema, luego Privacidad y seguridad, y pulsa «Abrir igualmente».", "st.3": "<b>Sigue el asistente.</b> Nombre, servidor o mundo LAN y qué IA usar. Tarda un minuto.", "st.4": "<b>En el juego</b> escribe «help» al bot y te dirá lo que sabe hacer.", "ft.h": "Lo que sabe hacer", "ft.p": "Lo sencillo lo hace al momento. Lo difícil lo resuelve con IA: un modelo local en tu ordenador o un servicio que tú elijas.", "f1.h": "Va a lo suyo", "f1.p": "Recoge madera y piedra, construye una casa (de un solo tipo de madera, si no queda fea), monta una granja, hornea pan y guarda cosas en cofres.", "f2.h": "Habla en el chat", "f2.p": "Contesta cuando escribes su nombre. Antes de hacer algo que no se puede deshacer, pregunta. Basta con «sí» o «no».", "f3.h": "No es fácil de matar", "f3.p": "Te defiende y se defiende, huye si hay demasiados enemigos, come cuando tiene hambre. Si muere, vuelve a por sus cosas.", "f4.h": "Recuerda dónde está todo", "f4.p": "Escribe «aquí está la forja» y lo recuerda. Casas, cofres, camas y aldeas, por separado en cada servidor.", "f5.h": "Pueden ser varios", "f5.p": "Una app puede llevar cinco bots, y en modo enjambre hasta veinte. Ayudan al principal o van a lo suyo.", "f6.h": "No nos envía nada", "f6.p": "Todo pasa en tu Mac. Las claves de IA van cifradas y a nosotros no nos llega ningún archivo ni estadística.", "pl.h": "Lo que viene", "pl.p": "Hasta la 3.9 seguimos añadiendo cosas. Después solo arreglamos errores, y la 4.0 será la primera versión pública.", "ft.terms": "Términos", "ft.priv": "Privacidad", "ft.note": "Lo hacen Piotrek y jasdeverp. Proyecto de fans, sin relación con Mojang, Microsoft ni Anthropic. Minecraft es una marca de Mojang.", "v": "Versión", "none": "aún sin versión", "done": "publicada", "next": "siguiente", "plan": "planeada"}
+  en: {"cz.h": "You type in chat. It gets it done.", "cz.p": "No commands to memorise. You write normal sentences, and before doing anything that can't be undone, the bot asks first.", "n1": "bots at once in swarm mode", "n2": "languages: Polish, English, German and Spanish", "n3": "files or stats that ever reach us", "gal.h": "In the game", "nav.dl": "Download", "nav.feat": "What it does", "nav.plan": "What's next", "hero.h": "A bot that plays Minecraft with you", "hero.p": "Type in your server address and Craftmate joins as a second player. It chops trees, builds a house, bakes bread and chats with you. It doesn't like acacia, but if you really ask, it'll cut it down.", "hero.cta": "Download for Mac", "hero.more": "See what it does", "hero.req": "Mac with M1 or newer · Minecraft Java 26.1.2", "hero.ty": "You", "hero.bubble": "Got 16 logs, coming back!", "dl.h": "Downloads", "dl.p": "Not sure which one? Take the first. The app grabs updates on its own after that.", "dl.rec": "We recommend", "dl.main": "Main version", "dl.main.p": "This one is tested. Before it ships, the bot has to pass a test on a real server, so things break less often.", "dl.dmg": "Download .dmg", "dl.jas.p": "The version jasdeverp works on. New stuff shows up here first, but sometimes something doesn't work yet.", "dl.soon": "Coming soon", "dl.dev": "Developer", "dl.dev.p": "Every setting unlocked, experiments included. Comes in 3.8, together with simple and expert mode.", "dl.fine": "For now only Macs with an Apple chip (M1 and newer). Windows is planned for 3.7.", "dl.older": "Older versions are on GitHub", "st.1": "<b>Open the .dmg file</b> and drag Craftmate to Applications.", "st.2": "<b>Mac won't open it?</b> Go to System Settings, then Privacy & Security, and click “Open Anyway”.", "st.3": "<b>Go through the setup.</b> Nickname, server or LAN world, and which AI to use. Takes a minute.", "st.4": "<b>In the game</b> write “help” to the bot and it will tell you what it can do.", "ft.h": "What it can do", "ft.p": "Simple things it does right away. Harder ones it works out with AI: a local model on your computer or a service you pick.", "f1.h": "Gets on with it", "f1.p": "Gathers wood and stone, builds a house (from one kind of wood, otherwise it looks bad), starts a farm, bakes bread and puts things away in chests.", "f2.h": "Talks in chat", "f2.p": "Answers when you write its name. Before doing anything that can't be undone, it asks. Just reply “yes” or “no”.", "f3.h": "Hard to kill", "f3.p": "Defends itself and you, runs when there are too many enemies, eats when it's hungry. After dying it goes back for its stuff.", "f4.h": "Remembers where things are", "f4.p": "Write “the forge is here” and it remembers. Houses, chests, beds and villages are kept separately for every server.", "f5.h": "Bring a few", "f5.p": "One app can run five bots, and in swarm mode as many as twenty. They help the main one or do their own thing.", "f6.h": "Sends us nothing", "f6.p": "Everything happens on your Mac. AI keys are encrypted, and no files or stats ever reach us.", "pl.h": "What's next", "pl.p": "Until 3.9 we keep adding new things. After that we only fix bugs, and 4.0 will be the first public version.", "ft.terms": "Terms", "ft.priv": "Privacy", "ft.note": "Made by Piotrek and jasdeverp. A fan project, not affiliated with Mojang, Microsoft or Anthropic. Minecraft is a trademark of Mojang.", "v": "Version", "none": "no release yet", "done": "released", "next": "next", "plan": "planned"},
+  de: {"cz.h": "Du schreibst im Chat. Er macht's.", "cz.p": "Keine Befehle zum Auswendiglernen. Du schreibst ganz normale Sätze, und vor allem, was sich nicht rückgängig machen lässt, fragt der Bot erst nach.", "n1": "Bots gleichzeitig im Schwarm-Modus", "n2": "Sprachen: Polnisch, Englisch, Deutsch und Spanisch", "n3": "Dateien oder Statistiken, die bei uns landen", "gal.h": "Im Spiel", "nav.dl": "Download", "nav.feat": "Was er kann", "nav.plan": "Was kommt", "hero.h": "Ein Bot, der mit dir Minecraft spielt", "hero.p": "Du gibst die Serveradresse ein und Craftmate kommt als zweiter Spieler ins Spiel. Er fällt Bäume, baut ein Haus, backt Brot und quatscht im Chat. Akazien mag er nicht, aber wenn du ihn wirklich bittest, fällt er sie.", "hero.cta": "Für Mac laden", "hero.more": "Was er kann", "hero.req": "Mac mit M1 oder neuer · Minecraft Java 26.1.2", "hero.ty": "Du", "hero.bubble": "16 Stämme, ich komme!", "dl.h": "Downloads", "dl.p": "Unsicher? Nimm die erste. Updates holt sich die App danach selbst.", "dl.rec": "Empfohlen", "dl.main": "Hauptversion", "dl.main.p": "Die ist getestet. Bevor sie erscheint, muss der Bot einen Test auf einem echten Server bestehen.", "dl.dmg": ".dmg laden", "dl.jas.p": "Die Version, an der jasdeverp arbeitet. Neues gibt es hier zuerst, aber manchmal klappt noch nicht alles.", "dl.soon": "Bald", "dl.dev": "Entwickler", "dl.dev.p": "Alle Einstellungen frei, Experimente inklusive. Kommt in 3.8, zusammen mit dem einfachen und dem Expertenmodus.", "dl.fine": "Vorerst nur Macs mit Apple-Chip (M1 und neuer). Windows ist für 3.7 geplant.", "dl.older": "Ältere Versionen gibt es auf GitHub", "st.1": "<b>Öffne die .dmg-Datei</b> und zieh Craftmate in Programme.", "st.2": "<b>Mac öffnet es nicht?</b> Geh in die Systemeinstellungen, dann Datenschutz & Sicherheit, und klick auf „Trotzdem öffnen“.", "st.3": "<b>Geh die Einrichtung durch.</b> Name, Server oder LAN-Welt und die KI. Dauert eine Minute.", "st.4": "<b>Im Spiel</b> schreib dem Bot „help“, dann sagt er, was er kann.", "ft.h": "Was er kann", "ft.p": "Einfaches macht er sofort. Schwierigeres löst er mit KI: einem lokalen Modell auf deinem Rechner oder einem Dienst deiner Wahl.", "f1.h": "Macht sein Ding", "f1.p": "Sammelt Holz und Stein, baut ein Haus (aus einer Holzart, sonst sieht es schlimm aus), legt eine Farm an, backt Brot und räumt Sachen in Kisten.", "f2.h": "Redet im Chat", "f2.p": "Er meldet sich, wenn du seinen Namen schreibst. Vor allem, was sich nicht rückgängig machen lässt, fragt er nach. „Ja“ oder „nein“ reicht.", "f3.h": "Nicht leicht totzukriegen", "f3.p": "Verteidigt sich und dich, haut ab, wenn es zu viele Gegner sind, isst bei Hunger. Nach dem Tod holt er seine Sachen.", "f4.h": "Weiß, wo was ist", "f4.p": "Schreib „hier ist die Schmiede“ und er merkt es sich. Häuser, Kisten, Betten und Dörfer merkt er sich für jeden Server einzeln.", "f5.h": "Gern auch mehrere", "f5.p": "Eine App kann fünf Bots laufen lassen, im Schwarm-Modus sogar zwanzig. Sie helfen dem Hauptbot oder machen ihr eigenes Ding.", "f6.h": "Schickt uns nichts", "f6.p": "Alles passiert auf deinem Mac. KI-Schlüssel sind verschlüsselt, und keine Dateien oder Statistiken landen bei uns.", "pl.h": "Was kommt", "pl.p": "Bis 3.9 kommen neue Sachen dazu. Danach beheben wir nur noch Fehler, und 4.0 wird die erste öffentliche Version.", "ft.terms": "Bedingungen", "ft.priv": "Datenschutz", "ft.note": "Gemacht von Piotrek und jasdeverp. Ein Fanprojekt, nicht verbunden mit Mojang, Microsoft oder Anthropic. Minecraft ist eine Marke von Mojang.", "v": "Version", "none": "noch keine Version", "done": "erschienen", "next": "als Nächstes", "plan": "geplant"},
+  es: {"cz.h": "Escribes en el chat. Él lo hace.", "cz.p": "Sin comandos que memorizar. Escribes frases normales y, antes de hacer algo que no se puede deshacer, el bot pregunta.", "n1": "bots a la vez en modo enjambre", "n2": "idiomas: polaco, inglés, alemán y español", "n3": "archivos o estadísticas que nos llegan", "gal.h": "En el juego", "nav.dl": "Descargar", "nav.feat": "Qué hace", "nav.plan": "Lo que viene", "hero.h": "Un bot que juega Minecraft contigo", "hero.p": "Escribes la dirección del servidor y Craftmate entra como segundo jugador. Tala árboles, construye una casa, hornea pan y charla contigo. La acacia no le gusta, pero si se lo pides de verdad, la tala.", "hero.cta": "Descargar para Mac", "hero.more": "Mira lo que hace", "hero.req": "Mac con M1 o posterior · Minecraft Java 26.1.2", "hero.ty": "Tú", "hero.bubble": "¡16 troncos, ya vuelvo!", "dl.h": "Descargas", "dl.p": "¿No sabes cuál? Coge la primera. Después la app se actualiza sola.", "dl.rec": "Recomendada", "dl.main": "Versión principal", "dl.main.p": "Esta está probada. Antes de salir, el bot tiene que pasar una prueba en un servidor real.", "dl.dmg": "Descargar .dmg", "dl.jas.p": "La versión en la que trabaja jasdeverp. Las novedades llegan aquí antes, pero a veces algo aún no funciona.", "dl.soon": "Pronto", "dl.dev": "Desarrollo", "dl.dev.p": "Todos los ajustes desbloqueados, experimentos incluidos. Llega en la 3.8, junto al modo simple y el experto.", "dl.fine": "De momento solo Macs con chip de Apple (M1 y posteriores). Windows está previsto para la 3.7.", "dl.older": "Las versiones anteriores están en GitHub", "st.1": "<b>Abre el archivo .dmg</b> y arrastra Craftmate a Aplicaciones.", "st.2": "<b>¿El Mac no lo abre?</b> Ve a Ajustes del Sistema, luego Privacidad y seguridad, y pulsa «Abrir igualmente».", "st.3": "<b>Sigue el asistente.</b> Nombre, servidor o mundo LAN y qué IA usar. Tarda un minuto.", "st.4": "<b>En el juego</b> escribe «help» al bot y te dirá lo que sabe hacer.", "ft.h": "Lo que sabe hacer", "ft.p": "Lo sencillo lo hace al momento. Lo difícil lo resuelve con IA: un modelo local en tu ordenador o un servicio que tú elijas.", "f1.h": "Va a lo suyo", "f1.p": "Recoge madera y piedra, construye una casa (de un solo tipo de madera, si no queda fea), monta una granja, hornea pan y guarda cosas en cofres.", "f2.h": "Habla en el chat", "f2.p": "Contesta cuando escribes su nombre. Antes de hacer algo que no se puede deshacer, pregunta. Basta con «sí» o «no».", "f3.h": "No es fácil de matar", "f3.p": "Te defiende y se defiende, huye si hay demasiados enemigos, come cuando tiene hambre. Si muere, vuelve a por sus cosas.", "f4.h": "Recuerda dónde está todo", "f4.p": "Escribe «aquí está la forja» y lo recuerda. Casas, cofres, camas y aldeas, por separado en cada servidor.", "f5.h": "Pueden ser varios", "f5.p": "Una app puede llevar cinco bots, y en modo enjambre hasta veinte. Ayudan al principal o van a lo suyo.", "f6.h": "No nos envía nada", "f6.p": "Todo pasa en tu Mac. Las claves de IA van cifradas y a nosotros no nos llega ningún archivo ni estadística.", "pl.h": "Lo que viene", "pl.p": "Hasta la 3.9 seguimos añadiendo cosas. Después solo arreglamos errores, y la 4.0 será la primera versión pública.", "ft.terms": "Términos", "ft.priv": "Privacidad", "ft.note": "Lo hacen Piotrek y jasdeverp. Proyecto de fans, sin relación con Mojang, Microsoft ni Anthropic. Minecraft es una marca de Mojang.", "v": "Versión", "none": "aún sin versión", "done": "publicada", "next": "siguiente", "plan": "planeada"}
 }
 const PLX = { v: 'Wersja', none: 'jeszcze brak wydania', done: 'wydane', next: 'następna', plan: 'plan' }
 const ROAD = [
   ['3.5', 'done', { pl: 'Szybszy bot, kilka botów naraz, „tak” i „nie” rozumiane w każdej formie', en: 'Faster bot, several bots at once, “yes” and “no” understood in any form', de: 'Schnellerer Bot, mehrere Bots gleichzeitig, „ja“ und „nein“ in jeder Form', es: 'Bot más rápido, varios bots a la vez, «sí» y «no» de cualquier forma' }],
   ['3.6', 'done', { pl: 'Ta strona, pobieranie, regulamin i prywatność', en: 'This website, downloads, terms and privacy', de: 'Diese Website, Downloads, Bedingungen und Datenschutz', es: 'Esta web, descargas, términos y privacidad' }],
   ['3.6.3', 'done', { pl: 'Rój: do dwudziestu botów naraz', en: 'Swarm: up to twenty bots at once', de: 'Schwarm: bis zu zwanzig Bots gleichzeitig', es: 'Enjambre: hasta veinte bots a la vez' }],
-  ['3.6.6', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
+  ['3.6.9', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
   ['3.7', 'plan', { pl: 'Windows (już z Instinct++), potem Linux', en: 'Windows (with Instinct++), then Linux', de: 'Windows (mit Instinct++), danach Linux', es: 'Windows (con Instinct++), después Linux' }],
   ['3.8', 'plan', { pl: 'Tryb prosty i ekspercki, zgłaszanie błędów (tylko jak się zgodzisz)', en: 'Simple and expert mode, error reports (only if you agree)', de: 'Einfacher und Expertenmodus, Fehlerberichte (nur mit deiner Zustimmung)', es: 'Modo simple y experto, informes de errores (solo si aceptas)' }],
   ['3.9', 'plan', { pl: 'Ostatnie nowe rzeczy, potem już tylko łatanie', en: 'Last new things, then only patching', de: 'Letzte neue Sachen, danach nur noch Flicken', es: 'Últimas novedades, después solo parches' }],
@@ -218,8 +285,9 @@ const W = (k) => lang === 'pl' ? PLX[k] : L[lang][k]
 function apply () {
   document.documentElement.lang = lang
   document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = lang === 'pl' ? ORIG.get(el) : (L[lang][el.dataset.t] ?? L.en[el.dataset.t] ?? ORIG.get(el)) })
-  $('road').innerHTML = ROAD.map(([v, st, t]) => `<div class="r ${st}"><b>${v}</b><span>${t[lang] || t.en}</span><em>${W(st)}</em></div>`).join('')
+  $('road').innerHTML = '<i class="fill"></i>' + ROAD.map(([v, st, t]) => `<div class="r ${st}"><b>${v}</b><span>${t[lang] || t.en}</span><em>${W(st)}</em></div>`).join('')
   if (window.przerysuj) window.przerysuj()
+  if (window.slowa) window.slowa()
   for (const k of ['main', 'jas']) $('v-' + k).textContent = rel[k] ? W('v') + ' ' + rel[k] : (rel.loaded ? W('none') : '\u00a0')
 }
 // język: zapisany wybór → język przeglądarki → angielski (gdy nie mamy tego języka)
@@ -323,6 +391,48 @@ function obrazek () {
 }
 const przerysujRys = window.przerysuj
 window.przerysuj = () => { obrazek(); przerysujRys() }
+// ---------- RUCH (Apple-ish, ale bez zapętlonych ozdobników); --ruch: 0 w wyglad.css albo „ogranicz ruch” w systemie = bez animacji
+const ruch = num('--ruch', 1) > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+if (ruch) document.documentElement.classList.add('ruch')
+// nagłówek: słowa wjeżdżają po kolei (po każdej zmianie języka od nowa)
+window.slowa = () => {
+  const h = $('hero-h'); if (!h) return
+  h.classList.remove('in')
+  h.innerHTML = h.textContent.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : `<span class="w" style="transition-delay:${i * 35}ms">${w}</span>`).join('')
+  requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')))
+}
+slowa()
+// liczby: od zera do celu, raz
+const liczba = (el) => { const n = +el.dataset.n; const t0 = performance.now(); const d = 1200
+  const krok = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(krok) }
+  requestAnimationFrame(krok) }
+// czat: linijki co chwilę, kropki „pisze…” między nimi
+const czat = () => { const rows = [...$('log').children]; const typing = rows.pop(); typing.classList.add('on')
+  rows.forEach((r, i) => setTimeout(() => { r.classList.add('on'); if (i === rows.length - 1) typing.classList.remove('on') }, ruch ? 500 + i * 1100 : 0)) }
+// co ma się stać, gdy element wjedzie na ekran
+const io = new IntersectionObserver((es) => es.forEach(e => {
+  if (!e.isIntersecting) return
+  const el = e.target; el.classList.add('in'); io.unobserve(el)
+  if (el.id === 'log') czat()
+  el.querySelectorAll && el.querySelectorAll('[data-n]').forEach(b => ruch ? liczba(b) : null)
+}), { threshold: 0.2, rootMargin: '0px 0px -8% 0px' })
+document.querySelectorAll('[data-r]').forEach(el => ruch ? io.observe(el) : el.classList.add('in'))
+if (!ruch) czat()
+// przewijanie: scena lekko się przybliża, szyna planu się wypełnia
+const skala = num('--ruch-skala', 0.06)
+let tick = false
+const onScroll = () => { if (tick) return; tick = true; requestAnimationFrame(() => {
+  tick = false; const vh = innerHeight
+  const st = $('stage'); if (st && ruch) { const r = st.getBoundingClientRect(); const p = Math.max(0, Math.min(1, 1 - r.top / vh)); st.style.transform = `scale(${(1 - skala + skala * p).toFixed(4)})` }
+  const road = $('road'); if (road) { const r = road.getBoundingClientRect(); const p = Math.max(0, Math.min(1, (vh * 0.75 - r.top) / r.height)); road.style.setProperty('--p', p.toFixed(3)) }
+}) }
+addEventListener('scroll', onScroll, { passive: true }); onScroll()
+// galeria: pokazuje się, gdy w site/ są zrzut-1.png… (do 6)
+;(async () => { const ok = []
+  for (let i = 1; i <= 6; i++) { const src = `zrzut-${i}.png`; const img = new Image(); img.alt = ''; img.loading = 'lazy'
+    if (await new Promise(r => { img.onload = () => r(true); img.onerror = () => r(false); img.src = src })) ok.push(img); else break }
+  if (ok.length) { $('shots').append(...ok); $('galeria').classList.remove('hidden') } })()
+
 przerysuj()
 }
 </script>

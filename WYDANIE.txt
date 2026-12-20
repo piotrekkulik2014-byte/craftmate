@@ -4,9 +4,18 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.5
+wersja: 3.6.6
 
-# Co nowego – Craftmate 3.6.5
+# Co nowego – Craftmate 3.6.6
+- Strona żywsza, w stylu Apple: duży nagłówek, który wjeżdża słowo po słowie, wyspa na niebie o zachodzie,
+  która lekko się przybliża przy przewijaniu, jasne sekcje na zmianę z ciemnymi
+- Nowa sekcja z rozmową na czacie (linijka po linijce, jak w grze) i sekcja z liczbami (20 botów, 4 języki, 0 danych)
+- Sekcje i karty pojawiają się przy przewijaniu, plan ma szynę, która wypełnia się w trakcie
+- Galeria zrzutów: wrzuć zrzut-1.png, zrzut-2.png… do site/ – sama się pokaże
+- Wszystko ustawisz w projektancie (kolory nieba, jasnych sekcji, ruch), a „ogranicz ruch” w systemie wyłącza animacje
+- Instinct++ przesunięty na 3.6.9 (miejsce na drobne poprawki przed nim)
+
+# Wcześniej – Craftmate 3.6.5
 - Strona po nowemu (unslop): ciepłe ciemne kolory zamiast granatu, bez poświaty i błyszczących plakietek,
   nowe czcionki, spokojniejsze karty, kroki i plan. Na wyspie bot z wizjerem i gracz z podpisami „AI” i „Ty”,
   a pod spodem linijka czatu z gry

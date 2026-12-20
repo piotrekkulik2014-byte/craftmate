@@ -33,6 +33,14 @@
   --text-size: 16px; /* wielkość tekstu | liczba 14-20 1 px */
   --head-weight: 500; /* grubość nagłówków | wybór 500/600/700 */
 
+  /* == Jasne sekcje == */
+  --jasne-tlo: #f4efe6; /* tło jasnych sekcji (czat, funkcje, plan) | kolor */
+  --jasne-karta: #ebe4d7; /* karty w jasnych sekcjach | kolor */
+  --jasne-tekst: #1f1b16; /* tekst w jasnych sekcjach | kolor */
+  --jasne-przygaszony: #5e554a; /* tekst przygaszony w jasnych sekcjach | kolor */
+  --jasne-linia: #d8cfbf; /* linie w jasnych sekcjach | kolor */
+  --jasne-link: #3f6f2a; /* linki w jasnych sekcjach | kolor */
+
   /* == Kształty i odstępy == */
   --radius: 14px; /* zaokrąglenie kart | liczba 0-32 1 px */
   --radius-btn: 10px; /* zaokrąglenie przycisków | liczba 0-28 1 px */
@@ -47,6 +55,8 @@
   --hero-zaokraglenie: 14px; /* zaokrąglenie rogów zrzutu | liczba 0-32 1 px */
 
   /* == Wyspa na górze == */
+  --niebo-gora: #3d5a80; /* niebo za wyspą, u góry | kolor */
+  --niebo-dol: #e9a86b; /* niebo za wyspą, przy horyzoncie | kolor */
   --blok-trawa: #6aa84f; /* trawa | kolor */
   --blok-ziemia: #7a5436; /* ziemia | kolor */
   --blok-pien: #8a6a45; /* pień | kolor */
@@ -56,6 +66,12 @@
   --bot-skora: #b9bec6; /* głowa bota (metalowa) | kolor */
   --gracz-koszulka: #3f6f8f; /* bluza gracza („Ty”) | kolor */
   --gracz-skora: #e3b48c; /* twarz gracza | kolor */
+
+  /* == Ruch na stronie == */
+  --ruch: 1; /* pojawianie się przy przewijaniu, liczby, czat: 1 tak, 0 nie | wybór 1/0 */
+  --ruch-czas: 0.8s; /* jak długo coś się pojawia | liczba 0.2-2 0.1 s */
+  --ruch-dystans: 28px; /* skąd wjeżdża (w dół o tyle) | liczba 0-80 4 px */
+  --ruch-skala: 0.06; /* jak mocno scena przybliża się przy przewijaniu | liczba 0-0.2 0.01 */
 
   /* == Animacja dochodzących botów (rój) == */
   --anim: 1; /* animacja: 1 włączona, 0 wyłączona | wybór 1/0 */
