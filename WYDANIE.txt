@@ -4,9 +4,14 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.10
+wersja: 3.6.11
 
-# Co nowego – Craftmate 3.6.10
+# Co nowego – Craftmate 3.6.11
+- Strona: płynniejsze przejście pod zrzutem z gry. Przy przewijaniu obrazek rozjeżdża się z karty na całą szerokość,
+  a jasna sekcja z czatem wjeżdża na niego zaokrąglonym brzegiem (bez twardej krawędzi i ciemnych pasów po bokach)
+- Instinct++ przesunięty na 3.6.12
+
+# Wcześniej – Craftmate 3.6.10
 - Strona: na górze prawdziwy zrzut z gry (wyspa, gracz i bot AI) zamiast rysunku; niebo w tle zostaje
 - Instinct++ przesunięty na 3.6.11
 

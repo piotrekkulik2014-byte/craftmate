@@ -55,12 +55,17 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .hero small{display:block;color:var(--dim);margin-top:16px;font-size:13px}
 /* scena na niebie: jedyne miejsce z kolorem; przy przewijaniu lekko się przybliża (--ruch-skala) */
-.stage{position:relative;width:min(100%,1080px);margin-top:clamp(40px,6vw,72px);border-radius:var(--radius) var(--radius) 0 0;overflow:hidden;
-  background:linear-gradient(to bottom,var(--niebo-gora),var(--niebo-dol));transform-origin:50% 0;will-change:transform}
+/* scena zaczyna jako karta 1080 px, przy przewijaniu rozjeżdża się na całą szerokość (--rozjazd 0→1 z JS) */
+.stage{position:relative;width:100vw;margin-top:clamp(40px,6vw,72px);overflow:hidden;--rozjazd:0;
+  --bok:calc(max(0px,(100vw - 1080px) / 2 + 24px) * (1 - var(--rozjazd)));
+  clip-path:inset(0 var(--bok) 0 var(--bok) round calc(var(--radius) * (1 - var(--rozjazd))) calc(var(--radius) * (1 - var(--rozjazd))) 0 0);
+  background:linear-gradient(to bottom,var(--niebo-gora),var(--niebo-dol))}
+/* jasna sekcja pod sceną wjeżdża na nią zaokrąglonym brzegiem */
+#czat{position:relative;z-index:1;margin-top:calc(var(--radius) * -2);border-radius:calc(var(--radius) * 2) calc(var(--radius) * 2) 0 0}
 .stage .scene{width:100%;max-width:720px;margin:0 auto;display:block;padding-top:24px}
 .stage .cloud{position:absolute;fill:rgba(255,255,255,.75)}
 .scene{height:auto;display:block}
-.shot{display:block;width:min(100%,640px);height:auto;margin:0 auto;padding:32px 0 16px;image-rendering:pixelated}.hidden{display:none!important}
+.shot{display:block;width:min(100%,640px);height:auto;margin:0 auto;padding:32px 0 calc(16px + var(--radius) * 2);image-rendering:pixelated}.hidden{display:none!important}
 /* dochodzące boty (rój): rodzaj ruchu = --anim-styl, czasy = --anim-czas/--anim-odstep/--anim-start z wyglad.css */
 .scene .nowy{transform-box:fill-box;transform-origin:50% 100%;animation:var(--dur) cubic-bezier(.22,1,.36,1) calc(var(--start) + var(--i) * var(--gap)) both}
 .scene .nowy.pop{animation-name:w-pop}.scene .nowy.spadanie{animation-name:w-spad}
@@ -81,8 +86,8 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
   </div>
   <small id="hero-ver" data-t="hero.req" data-r style="--d:2">Mac z M1 lub nowszy · Minecraft Java 26.1.2</small>
   <div class="stage" id="stage" data-r style="--d:3">
-    <svg class="cloud" viewBox="0 0 64 16" style="width:120px;left:8%;top:12%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
-    <svg class="cloud" viewBox="0 0 64 16" style="width:84px;right:10%;top:22%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
+    <svg class="cloud" viewBox="0 0 64 16" style="width:120px;left:calc(50% - min(46vw,460px));top:12%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
+    <svg class="cloud" viewBox="0 0 64 16" style="width:84px;right:calc(50% - min(44vw,440px));top:22%"><path d="M8 8h8V4h16v4h12v4h12v4H0v-4h8z"/></svg>
     <img class="shot hidden" id="shot" alt="Craftmate w grze: bot i gracz na serwerze" decoding="async">
     <svg class="scene" viewBox="40 -34 460 452" role="img" aria-label="Bot Craftmate i gracz na wyspie z bloków">
       <g id="isl"></g>
@@ -316,7 +321,7 @@ const ROAD = [
   ['3.5', 'done', { pl: 'Szybszy bot, kilka botów naraz, „tak” i „nie” rozumiane w każdej formie', en: 'Faster bot, several bots at once, “yes” and “no” understood in any form', de: 'Schnellerer Bot, mehrere Bots gleichzeitig, „ja“ und „nein“ in jeder Form', es: 'Bot más rápido, varios bots a la vez, «sí» y «no» de cualquier forma' }],
   ['3.6', 'done', { pl: 'Ta strona, pobieranie, regulamin i prywatność', en: 'This website, downloads, terms and privacy', de: 'Diese Website, Downloads, Bedingungen und Datenschutz', es: 'Esta web, descargas, términos y privacidad' }],
   ['3.6.3', 'done', { pl: 'Rój: do dwudziestu botów naraz', en: 'Swarm: up to twenty bots at once', de: 'Schwarm: bis zu zwanzig Bots gleichzeitig', es: 'Enjambre: hasta veinte bots a la vez' }],
-  ['3.6.11', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
+  ['3.6.12', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
   ['3.7', 'plan', { pl: 'Windows (już z Instinct++), potem Linux', en: 'Windows (with Instinct++), then Linux', de: 'Windows (mit Instinct++), danach Linux', es: 'Windows (con Instinct++), después Linux' }],
   ['3.8', 'plan', { pl: 'Tryb prosty i ekspercki, zgłaszanie błędów (tylko jak się zgodzisz)', en: 'Simple and expert mode, error reports (only if you agree)', de: 'Einfacher und Expertenmodus, Fehlerberichte (nur mit deiner Zustimmung)', es: 'Modo simple y experto, informes de errores (solo si aceptas)' }],
   ['3.9', 'plan', { pl: 'Ostatnie nowe rzeczy, potem już tylko łatanie', en: 'Last new things, then only patching', de: 'Letzte neue Sachen, danach nur noch Flicken', es: 'Últimas novedades, después solo parches' }],
@@ -462,7 +467,7 @@ const io = new IntersectionObserver((es) => es.forEach(e => {
   const el = e.target; el.classList.add('in'); io.unobserve(el)
   if (el.id === 'log') czat()
   el.querySelectorAll && el.querySelectorAll('[data-n]').forEach(b => ruch ? liczba(b) : null)
-}), { threshold: 0.2, rootMargin: '0px 0px -8% 0px' })
+}), { threshold: 0.08, rootMargin: '0px 0px -8% 0px' })
 document.querySelectorAll('[data-r]').forEach(el => ruch ? io.observe(el) : el.classList.add('in'))
 if (!ruch) czat()
 // przewijanie: scena lekko się przybliża, szyna planu się wypełnia
@@ -470,7 +475,8 @@ const skala = num('--ruch-skala', 0.06)
 let tick = false
 const onScroll = () => { if (tick) return; tick = true; requestAnimationFrame(() => {
   tick = false; const vh = innerHeight
-  const st = $('stage'); if (st && ruch) { const r = st.getBoundingClientRect(); const p = Math.max(0, Math.min(1, 1 - r.top / vh)); st.style.transform = `scale(${(1 - skala + skala * p).toFixed(4)})` }
+  const st = $('stage'); if (st) { const r = st.getBoundingClientRect(); const p = ruch ? Math.max(0, Math.min(1, 1 - (r.top - vh * 0.1) / (vh * 0.5))) : 0
+    st.style.setProperty('--rozjazd', (p * p * (3 - 2 * p)).toFixed(3)) }
   const road = $('road'); if (road) { const r = road.getBoundingClientRect(); const p = Math.max(0, Math.min(1, (vh * 0.75 - r.top) / r.height)); road.style.setProperty('--p', p.toFixed(3)) }
 }) }
 addEventListener('scroll', onScroll, { passive: true }); onScroll()
