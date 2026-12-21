@@ -51,7 +51,7 @@
   --border: 1px; /* grubość ramek | liczba 0-4 1 px */
 
   /* == Obrazek na górze == */
-  --hero-tryb: rysunek; /* rysunek = wyspa z bloków, zrzut = Twój zrzut ekranu z gry | wybór rysunek/zrzut */
+  --hero-tryb: zrzut; /* rysunek = wyspa z bloków, zrzut = Twój zrzut ekranu z gry | wybór rysunek/zrzut */
   --hero-plik: zrzut.png; /* nazwa pliku zrzutu w folderze site/ (png, jpg albo webp) | tekst */
   --hero-zaokraglenie: 14px; /* zaokrąglenie rogów zrzutu | liczba 0-32 1 px */
 

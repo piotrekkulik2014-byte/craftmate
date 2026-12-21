@@ -60,7 +60,7 @@ nav select{font:500 15px var(--font-body),system-ui,sans-serif;background:var(--
 .stage .scene{width:100%;max-width:720px;margin:0 auto;display:block;padding-top:24px}
 .stage .cloud{position:absolute;fill:rgba(255,255,255,.75)}
 .scene{height:auto;display:block}
-.shot{display:block;width:100%;height:auto}.hidden{display:none!important}
+.shot{display:block;width:min(100%,640px);height:auto;margin:0 auto;padding:32px 0 16px;image-rendering:pixelated}.hidden{display:none!important}
 /* dochodzące boty (rój): rodzaj ruchu = --anim-styl, czasy = --anim-czas/--anim-odstep/--anim-start z wyglad.css */
 .scene .nowy{transform-box:fill-box;transform-origin:50% 100%;animation:var(--dur) cubic-bezier(.22,1,.36,1) calc(var(--start) + var(--i) * var(--gap)) both}
 .scene .nowy.pop{animation-name:w-pop}.scene .nowy.spadanie{animation-name:w-spad}
@@ -316,7 +316,7 @@ const ROAD = [
   ['3.5', 'done', { pl: 'Szybszy bot, kilka botów naraz, „tak” i „nie” rozumiane w każdej formie', en: 'Faster bot, several bots at once, “yes” and “no” understood in any form', de: 'Schnellerer Bot, mehrere Bots gleichzeitig, „ja“ und „nein“ in jeder Form', es: 'Bot más rápido, varios bots a la vez, «sí» y «no» de cualquier forma' }],
   ['3.6', 'done', { pl: 'Ta strona, pobieranie, regulamin i prywatność', en: 'This website, downloads, terms and privacy', de: 'Diese Website, Downloads, Bedingungen und Datenschutz', es: 'Esta web, descargas, términos y privacidad' }],
   ['3.6.3', 'done', { pl: 'Rój: do dwudziestu botów naraz', en: 'Swarm: up to twenty bots at once', de: 'Schwarm: bis zu zwanzig Bots gleichzeitig', es: 'Enjambre: hasta veinte bots a la vez' }],
-  ['3.6.10', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
+  ['3.6.11', 'next', { pl: 'Instinct++, nasz mały model AI tylko do grania', en: 'Instinct++, our small AI model just for playing', de: 'Instinct++, unser kleines KI-Modell nur zum Spielen', es: 'Instinct++, nuestro pequeño modelo de IA solo para jugar' }],
   ['3.7', 'plan', { pl: 'Windows (już z Instinct++), potem Linux', en: 'Windows (with Instinct++), then Linux', de: 'Windows (mit Instinct++), danach Linux', es: 'Windows (con Instinct++), después Linux' }],
   ['3.8', 'plan', { pl: 'Tryb prosty i ekspercki, zgłaszanie błędów (tylko jak się zgodzisz)', en: 'Simple and expert mode, error reports (only if you agree)', de: 'Einfacher und Expertenmodus, Fehlerberichte (nur mit deiner Zustimmung)', es: 'Modo simple y experto, informes de errores (solo si aceptas)' }],
   ['3.9', 'plan', { pl: 'Ostatnie nowe rzeczy, potem już tylko łatanie', en: 'Last new things, then only patching', de: 'Letzte neue Sachen, danach nur noch Flicken', es: 'Últimas novedades, después solo parches' }],

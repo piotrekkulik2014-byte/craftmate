@@ -4,9 +4,13 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.9
+wersja: 3.6.10
 
-# Co nowego – Craftmate 3.6.9
+# Co nowego – Craftmate 3.6.10
+- Strona: na górze prawdziwy zrzut z gry (wyspa, gracz i bot AI) zamiast rysunku; niebo w tle zostaje
+- Instinct++ przesunięty na 3.6.11
+
+# Wcześniej – Craftmate 3.6.9
 - Nowy skin AI: robot z głową-monitorem.
   Ten sam skin ma bot na stronie
 - Strona: na wyspie tylko bot i gracz (bez dochodzących botów); „Dzień z botem” bez obrazków – trzy pory dnia
