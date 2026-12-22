@@ -97,6 +97,56 @@ function logDecision (c, entry) {
   } catch (e) {}
 }
 
+// INSTINCT++ (3.6.14): nauczony instynkt. Gdy model rozwiązał jakąś prośbę albo problem i bot to potem naprawdę
+// zrobił (zadanie skończone OK), zapamiętujemy „kształt” prośby → operacje. Gdy ta sama prośba wraca (np. „zbierz 16
+// drewna” po „zbierz 32 drewna”), bot robi to od razu – bez pytania modelu: szybciej i bez zużywania limitu AI.
+// Liczby z prośby podmieniamy w zapamiętanych operacjach. Bez operacji z pozycjami (te zależą od miejsca).
+// Wzór liczy się dopiero po 2 sukcesach i przy ≥ 75% udanych; nieudany powrót do modelu obniża jego wynik.
+const INST_FILE = 'instynkt'
+const INST_ACT = new Set(['job', 'plan', 'do'])
+const POSITIONAL = /"(pos|from|to|origin|near)":/
+class Instinct {
+  constructor (c) { this.c = c }
+  data () { return this.c.store ? this.c.store.get(INST_FILE, () => ({ map: {} })) : { map: {} } }
+  /** Kształt prośby: małe litery, bez imienia bota i interpunkcji, liczby → #. Zwraca też same liczby. */
+  shape (item) {
+    const ev = item.ev || {}
+    let text = item.kind === 'chat' ? String(ev.text || '') : item.kind === 'think' ? String(ev.problem || '') : ''
+    if (!text || ev.looping) return null
+    const me = String(this.c.bot.username || '').toLowerCase()
+    text = text.toLowerCase().replace(me, ' ').replace(/[^\p{L}\p{N}\s#-]/gu, ' ')
+    const nums = (text.match(/\d+/g) || []).map(Number)
+    const key = item.kind + ':' + text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 120)
+    return key.length > item.kind.length + 3 ? { key, nums } : null
+  }
+  /** Operacje warte zapamiętania: tylko działania (zadanie/plan/krok), bez pozycji i bez rozmowy z modelem. */
+  usable (ops) {
+    // bez zgód (grants) – zgodę właściciel daje za każdym razem sam, instynkt jej nie powtarza
+    const act = (ops || []).filter(o => o && INST_ACT.has(o.op) && !o.grants).map(o => { const x = JSON.parse(JSON.stringify(o)); delete x.for; return x })
+    return act.length && act.length === (ops || []).filter(o => o && INST_ACT.has(o.op)).length && act.length <= 4 && !POSITIONAL.test(JSON.stringify(act)) ? act : null
+  }
+  recall (item) {
+    const sh = this.shape(item); if (!sh) return null
+    const e = this.data().map[sh.key]
+    if (!e || e.ok < 2 || e.ok / (e.ok + e.fail) < 0.75 || e.nums.length !== sh.nums.length) return null
+    // podmień liczby z poprzedniej prośby na nowe (tylko w polach liczbowych operacji)
+    const swap = (v) => { const i = e.nums.indexOf(v); return i >= 0 ? sh.nums[i] : v }
+    const fix = (o) => Array.isArray(o) ? o.map(fix) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? swap(v) : fix(v)])) : o
+    return { key: sh.key, nums: sh.nums, ops: fix(e.ops), seen: e.ok }
+  }
+  learn (d, ok) {
+    if (!d || !d.key) return
+    const m = this.data().map
+    const e = m[d.key] || (m[d.key] = { ops: d.ops, nums: d.nums, ok: 0, fail: 0, t: 0 })
+    if (ok) { e.ok++; e.ops = d.ops; e.nums = d.nums } else e.fail++
+    e.t = Date.now()
+    // najwyżej 300 wzorów: wypadają najdawniej użyte
+    const keys = Object.keys(m); if (keys.length > 300) keys.sort((a, b) => m[a].t - m[b].t).slice(0, keys.length - 300).forEach(k => delete m[k])
+    this.c.store && this.c.store.mark(INST_FILE)
+  }
+  stats () { const m = this.data().map; const all = Object.values(m); return { known: all.length, ready: all.filter(e => e.ok >= 2 && e.ok / (e.ok + e.fail) >= 0.75).length } }
+}
+
 function systemPrompt (c, cfg) {
   const name = c.bot.username
   const owner = c.ownerName() || 'the owner'
@@ -148,6 +198,7 @@ class Thinker {
     this.busy = false
     this.threads = new Map() // id zadania → wątek rozmowy, żeby wynik wrócił do tego, kto prosił
     this.problems = [] // ostatnie problemy – wykrywanie kręcenia się w kółko
+    this.instinct = new Instinct(c) // 3.6.14: Instinct++
     this.onEvent = (ev) => this.consider(ev)
     U.bus.on('event', this.onEvent)
     // model lokalny: wczytaj go od razu, gdy bot wchodzi do gry (pierwsze pytanie nie czeka kilkunastu sekund na wczytanie)
@@ -190,7 +241,13 @@ class Thinker {
       return this.push({ kind: 'think', ev, player: ev.job.for || null })
     }
     if (t === 'todo') return this.push({ kind: 'todo', ev })
-    if (t === 'job_done' && this.threads.has(ev.id)) { const th = this.threads.get(ev.id); this.threads.delete(ev.id); return this.push({ kind: 'job_done', ev, thread: th }) }
+    if (t === 'job_done' && this.threads.has(ev.id)) {
+      const th = this.threads.get(ev.id); this.threads.delete(ev.id)
+      // Instinct++: czy prośba, którą rozwiązał model (albo instynkt), naprawdę się udała
+      if (th.decision && th.decision.jobs && th.decision.jobs.delete(ev.id) && (!ev.ok || !th.decision.jobs.size)) { this.instinct.learn(th.decision, !!ev.ok); th.decision = null }
+      if (th.instinctOnly && ev.ok) return // instynkt zrobił swoje – gracz dostał już odpowiedź, model nie jest potrzebny
+      return this.push({ kind: 'job_done', ev, thread: th })
+    }
     if (t === 'gain' && (ev.value >= 8 || ev.first)) this.c.chat.say(`O, ${ev.count}× ${ev.item}!` + (ev.first ? ' Pierwszy raz!' : ''))
   }
 
@@ -285,6 +342,27 @@ class Thinker {
       todo: `Next item from the owner's to-do list (the bot can't do it alone): ${JSON.stringify(ev.item)}. Do it; after checking the result mark it done with {"op":"todo","done":${ev.item && ev.item.id}}.`,
       job_done: `Result of your job "${ev.label}": ${ev.ok ? 'OK' : 'FAILED – ' + ev.why}${ev.result ? ' ' + JSON.stringify(ev.result).slice(0, 400) : ''}. Check it and tell ${thread.player || 'the player'} briefly, or continue.`
     }[item.kind]
+    // INSTINCT++: znana prośba, która wcześniej się udała → od razu, bez modelu
+    if (this.U.flag('instinctpp') && (item.kind === 'chat' || item.kind === 'think') && !item.thread) {
+      const hit = this.instinct.recall(item)
+      if (hit) {
+        const t0 = Date.now()
+        const { results } = await this.runOps(hit.ops, thread)
+        const ok = results.every(x => x.ok)
+        this.U.bus.emit('ai', { t: Date.now(), source: 'instinct', model: 'Instinct++', round: 1, ms: Date.now() - t0, system: '', messages: [{ role: 'user', content: intro }], reply: { ops: hit.ops, seen: hit.seen } })
+        logDecision(c, { t: Date.now(), kind: item.kind, model: 'instinct++', ask: String(intro || '').slice(0, 400), reply: { ops: hit.ops }, ok })
+        if (ok) {
+          const jobs = new Set(results.map(x => x.result && x.result.id).filter(Boolean))
+          thread.decision = { key: hit.key, nums: hit.nums, ops: hit.ops, jobs }; thread.instinctOnly = true
+          if (item.kind === 'chat') c.chat.say(['Jasne, robię.', 'Już się robi.', 'Dobra, zajmuję się tym.'][Math.floor(Math.random() * 3)], { to: thread.player })
+          if (!jobs.size) this.instinct.learn(thread.decision, true)
+          return
+        }
+        this.instinct.learn({ key: hit.key, nums: hit.nums, ops: hit.ops }, false) // nie wyszło – tym razem pomyśli model
+        thread.instinctOnly = false
+      }
+    }
+    const shape = this.instinct.shape(item)
     const local = ai.provider === 'ollama'
     const messages = [
       { role: 'system', content: systemPrompt(c, { ...cfg, ai }) },
@@ -301,19 +379,13 @@ class Thinker {
       this.U.bus.emit('ai', { t: Date.now(), source: 'model', model: ai.provider + ' / ' + (ai.model || ''), round: round + 1, ms: Date.now() - t0, system: messages[0].content, messages: messages.slice(1).map(m => ({ role: m.role, content: String(m.content).slice(0, 8000) })), reply: r })
       messages.push({ role: 'assistant', content: JSON.stringify(r) })
       if (r.say) c.chat.say(r.say, { to: thread.player, from: 'sonnet' })
-      const results = []
-      let instant = false
-      for (const op of (Array.isArray(r.ops) ? r.ops : []).slice(0, 6)) {
-        if (!op || !ALLOWED.has(op.op)) { results.push({ op: op && op.op, ok: false, error: 'niedozwolona operacja' }); continue }
-        const q = Object.assign({}, op)
-        if (thread.player) q.for = q.for || thread.player
-        if (q.grants && thread.player && !this.U.isOwner(thread.player)) delete q.grants // zgody tylko od właściciela
-        if (q.op === 'say') { q.to = q.to || thread.player }
-        if (q.op === 'cmd' && !(thread.player && this.U.isOwner(thread.player))) { results.push({ op: 'cmd', ok: false, error: 'komendy tylko na polecenie właściciela' }); continue }
-        const res = await c.ops.handle(q)
-        if (INSTANT.has(q.op)) instant = true
-        if (res.ok && res.result && res.result.id && (q.op === 'job' || q.op === 'plan' || q.op === 'do')) this.threads.set(res.result.id, thread)
-        results.push({ op: q.op, ...res, result: res.result === undefined ? undefined : JSON.parse(JSON.stringify(res.result)) })
+      const { results, instant } = await this.runOps(r.ops, thread)
+      // Instinct++: zapamiętaj, co model kazał zrobić na tę prośbę; ocena przyjdzie z wynikiem zadań (job_done)
+      const act = shape && round === 0 ? this.instinct.usable(r.ops) : null
+      if (act && results.every(x => x.ok)) {
+        const jobs = new Set(results.map(x => x.result && x.result.id).filter(Boolean))
+        thread.decision = { key: shape.key, nums: shape.nums, ops: act, jobs }
+        if (!jobs.size) { this.instinct.learn(thread.decision, true); thread.decision = null }
       }
       thread.history.push({ role: 'user', content: intro }, { role: 'assistant', content: JSON.stringify({ say: r.say, ops: r.ops }) })
       if (thread.history.length > 12) thread.history.splice(0, thread.history.length - 12)
@@ -332,7 +404,27 @@ class Thinker {
     }
   }
 
+  /** Wykonuje operacje (od modelu albo z Instinct++) tymi samymi drogami i zabezpieczeniami. */
+  async runOps (ops, thread) {
+    const c = this.c
+    const results = []
+    let instant = false
+    for (const op of (Array.isArray(ops) ? ops : []).slice(0, 6)) {
+      if (!op || !ALLOWED.has(op.op)) { results.push({ op: op && op.op, ok: false, error: 'niedozwolona operacja' }); continue }
+      const q = Object.assign({}, op)
+      if (thread.player) q.for = q.for || thread.player
+      if (q.grants && thread.player && !this.U.isOwner(thread.player)) delete q.grants // zgody tylko od właściciela
+      if (q.op === 'say') { q.to = q.to || thread.player }
+      if (q.op === 'cmd' && !(thread.player && this.U.isOwner(thread.player))) { results.push({ op: 'cmd', ok: false, error: 'komendy tylko na polecenie właściciela' }); continue }
+      const res = await c.ops.handle(q)
+      if (INSTANT.has(q.op)) instant = true
+      if (res.ok && res.result && res.result.id && (q.op === 'job' || q.op === 'plan' || q.op === 'do')) this.threads.set(res.result.id, thread)
+      results.push({ op: q.op, ...res, result: res.result === undefined ? undefined : JSON.parse(JSON.stringify(res.result)) })
+    }
+    return { results, instant }
+  }
+
   stop () { this.U.bus.off('event', this.onEvent); this.queue = [] }
 }
 
-module.exports = { Thinker, systemPrompt }
+module.exports = { Thinker, systemPrompt, Instinct }

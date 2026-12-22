@@ -26,7 +26,11 @@ function cfgFor (base, b) {
   const T = base.team || {}
   const out = Object.assign({}, base, { bot: Object.assign({}, base.bot, { username: b.username, auth: b.auth || 'offline', aliases: b.aliases || [] }) })
   if (T.sameSettings === false && b.settings) for (const k of SECTIONS) if (b.settings[k]) out[k] = Object.assign({}, base[k], b.settings[k])
-  out.app = Object.assign({}, base.app, { autoJoin: false, webView: false })
+  out.app = Object.assign({}, base.app, { autoJoin: false, webView: false, extraBot: T.swarm ? 'swarm' : 'team' })
+  // 3.6.14: dodatkowe boty widzą mniej chunków (drużyna 8, rój 6 zamiast 12) – 2–4× mniej kolumn w pamięci, migawek
+  // i ruchu sieciowego na bota. Walka i szukanie drzew sięgają ~100 bloków, więc to im wystarcza. Główny bot bez zmian.
+  const cap = T.swarm ? 6 : 8; const v = Number((base.server || {}).viewDistance) || 32
+  out.server = Object.assign({}, base.server, { viewDistance: Math.min(v, cap) })
   return out
 }
 

@@ -45,7 +45,8 @@ function createHot (ctx) {
   loadAll()
   const watchers = []
   const watch = (dir, fn) => { try { watchers.push(fs.watch(dir, (ev, f) => { if (!f || !f.endsWith('.js')) return; clearTimeout(timers[dir + f]); timers[dir + f] = setTimeout(() => fn(f), 400) }).on('error', e => U.log('watch: ' + e.message))) } catch (e) { U.log('watch ' + dir + ': ' + e.message) } }
-  watch(PLUG, load)
+  // 3.6.14: dodatkowe boty nie pilnują folderu wtyczek (przy roju 19 obserwatorów tego samego folderu); nowe wtyczki dostaną po ponownym wejściu
+  if (!((ctx.settings && ctx.settings()) || {}).app?.extraBot) watch(PLUG, load)
   // tryb dewelopera: rdzeń w ~/CraftmateBridge/kod – zmiana pliku = bot przeładowuje się, gdy nic nie robi
   if (ctx.devMode) { watch(__dirname, (f) => { coreChanged = 'lib/' + f }); watch(BUILTIN, load) }
   const t = setInterval(() => {

@@ -25,6 +25,9 @@ const AIR_RE = /^(air|cave_air|void_air)$/
 
 function createWorld (bot, store, opts) {
   opts = opts || {}
+  // 3.6.14: bot z roju robi migawki rzadziej (1 kolumna co 0,6 s zamiast 2 co 0,25 s) – przy 20 botach procesor nie
+  // liczy naraz setek kolumn, a pamięć świata i tak się uzupełni; zmiany na oczach bota idą dalej przez blockUpdate
+  const SNAP_MS = opts.light ? 600 : 250; const SNAP_N = opts.light ? 1 : 2
   const W = {}
   const reg = bot.registry
   const ownerPos = opts.ownerPos || (() => null)
@@ -57,7 +60,7 @@ function createWorld (bot, store, opts) {
   function enqueue (cx, cz, delay) {
     const dim = dimName()
     snapQueue.set(ck(dim, cx, cz), { cx, cz, dim, ready: Date.now() + delay })
-    if (!snapTimer && !closed) snapTimer = setTimeout(drain, 250)
+    if (!snapTimer && !closed) snapTimer = setTimeout(drain, SNAP_MS)
   }
   const ck = (dim, cx, cz) => `${dim}/${cx},${cz}`
   try {
@@ -199,7 +202,7 @@ function createWorld (bot, store, opts) {
     snapTimer = null
     if (closed) return
     try {
-      let left = 2
+      let left = SNAP_N
       const now = Date.now()
       if (bot.entity) for (const [k, item] of snapQueue) {
         if (item.ready > now) continue
@@ -211,7 +214,7 @@ function createWorld (bot, store, opts) {
         if (!--left) break
       }
     } catch (e) { U.log('snapshot: ' + e.message) }
-    if (snapQueue.size) snapTimer = setTimeout(drain, 250)
+    if (snapQueue.size) snapTimer = setTimeout(drain, SNAP_MS)
   }
 
   /** Blok w danym miejscu: na żywo (live:true) albo z pamięci (live:false, seen = kiedy widziany). */

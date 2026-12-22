@@ -153,6 +153,11 @@ function showAi (x) {
     ex.append(el('div', `${hhmm(x.t)} · Claude z aplikacji → bot`, 'who'))
     ex.append(el('pre', JSON.stringify(x.request, null, 1)))
     const d = el('details'); d.append(el('summary', 'odpowiedź bota (to widzi Claude)'), el('pre', JSON.stringify(x.reply, null, 1))); ex.append(d)
+  } else if (x.source === 'instinct') {
+    // 3.6.14: Instinct++ – odpowiedź z nauczonego instynktu, bez modelu
+    ex.append(el('div', `${hhmm(x.t)} · Instinct++ · bez modelu · znane z ${x.reply.seen} udanych razy`, 'who'))
+    for (const m of x.messages || []) ex.append(el('div', 'dostał:', 'mute'), el('pre', m.content))
+    ex.append(el('div', 'zrobił od razu:', 'mute'), el('pre', JSON.stringify(x.reply.ops, null, 1)))
   } else {
     ex.append(el('div', `${hhmm(x.t)} · ${x.model} · runda ${x.round} · ${(x.ms / 1000).toFixed(1)} s`, 'who'))
     const s = el('details'); s.append(el('summary', 'instrukcje (system)'), el('pre', x.system)); ex.append(s)

@@ -42,8 +42,8 @@ jobs:
               HEAD_REPO="$(gh api "repos/$REPO/pulls/$NR" -q .head.repo.full_name)"
               echo "→ prośba #$NR od $KTO do $BAZA ($SHA)"
               if [ "$BAZA" != "$KTO" ]; then odpisz "$NR" "$SHA" "🤖 Wysyłaj tylko do gałęzi **$KTO** (Twój kanał), nie do \`$BAZA\`."; continue; fi
-              ZLE="$(gh api "repos/$REPO/pulls/$NR/files" --paginate -q '.[].filename' | grep -E '^(\.github/|site/|projekt-strony/|LICENSE$|app/update-repo\.json$)' || true)"
-              if [ -n "$ZLE" ]; then odpisz "$NR" "$SHA" "🤖 Nie wlewam – automaty (.github), wygląd strony (site/, projekt-strony/), licencję i app/update-repo.json zmienia tylko Piotrek: $(echo $ZLE | sed 's/ /, /g'). Cofnij w nich zmiany i wyślij jeszcze raz (albo poproś Piotrka)."; continue; fi
+              ZLE="$(gh api "repos/$REPO/pulls/$NR/files" --paginate -q '.[].filename' | grep -E '^(\.github/|site/|projekt-strony/|wtyczki/|LICENSE$|app/update-repo\.json$)' || true)"
+              if [ -n "$ZLE" ]; then odpisz "$NR" "$SHA" "🤖 Nie wlewam – automaty (.github), wygląd strony (site/, projekt-strony/), wtyczki dla AI (wtyczki/), licencję i app/update-repo.json zmienia tylko Piotrek: $(echo $ZLE | sed 's/ /, /g'). Cofnij w nich zmiany i wyślij jeszcze raz (albo poproś Piotrka)."; continue; fi
               KANAL="$(gh api "repos/$HEAD_REPO/contents/WYDANIE.txt?ref=$SHA" -q .content | base64 -d | grep -m1 -iE '^kana(l|ł):' | sed 's/.*: *//' | tr -d '\r ' | tr 'A-Z' 'a-z' || true)"
               if [ "$KANAL" != "$KTO" ]; then odpisz "$NR" "$SHA" "🤖 W WYDANIE.txt brakuje linijki \`kanal: $KTO\` (jest: \`${KANAL:-brak}\`)."; continue; fi
               gh pr merge "$NR" -R "$REPO" --merge --match-head-commit "$SHA"

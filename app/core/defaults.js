@@ -38,7 +38,7 @@ module.exports = () => ({
     ignorePlayers: [], chatPrefix: ['!']  // + nazwa bota i przezwiska
   },
   // Alfa: eksperymenty włączane niezależnie w aplikacji.
-  lab: { v3: true, ollamaTools: false, pvp2: false, build2: false, instinct2: false, commands: false, goals29: true, channels29: true, kernel30: true }, // 3.0: nowe jądro (planer, kanały, trasy) domyślnie włączone
+  lab: { v3: true, ollamaTools: false, pvp2: false, build2: false, instinct2: false, commands: false, goals29: true, channels29: true, kernel30: true, instinctpp: true }, // 3.0: nowe jądro (planer, kanały, trasy) domyślnie włączone
   app: { autoJoin: true, configured: false, devMode: false, webView: true, viewPort: 3007, viewRefreshMs: 3000, lang: 'auto', theme: 'auto', accent: 'grass', accentColor: '#46822d', motion: true, scale: 'm', density: 'normal', corners: 'normal', surface: 'soft', slimSide: false, tintSide: false, autoUpdate: true, updateRepo: 'piotrekkulik2014-byte/craftmate', updateChannel: 'main' }
 })
 
@@ -64,14 +64,15 @@ module.exports.LAB = {
       ideas: ['Pobieranie zwykłymi plikami, starsze wersje na GitHubie', 'Regulamin i polityka prywatności w aplikacji', 'Sprawdzanie tłumaczeń przy każdym wydaniu'] },
     { v: '3.6.3', what: 'Rój: do 20 botów naraz, każdy w osobnym wątku, wchodzą na serwer po kolei', status: 'done',
       ideas: ['Limit botów zależny od pamięci Maca', '„Dodaj tyle botów” – kilka naraz z gotowymi nickami', 'Wspólne zajmowanie drzew i rud między wątkami'] },
-    { v: '3.6.12', what: 'Instinct++: własny mały model do grania (z dziennika decyzji), „Pobierz dodatkowy model”', status: 'next',
-      ideas: ['Walka w grupie: lepsze ustawianie się i wybór celu przeciw kilku graczom', 'Test A/B z otwartym projektem AI do Minecrafta – brać to, co lepsze', 'Bot sam proponuje ulepszenia z dziennika decyzji'] },
-    { v: '3.7', what: 'Wersja na Windowsa (potem Linux)', status: 'planned',
+    { v: '3.6.14', what: 'Instinct++: nauczony instynkt – znane prośby od razu, bez pytania modelu', status: 'done',
+      ideas: ['Uczy się tylko z próśb, które naprawdę się udały', 'Szybsze jądro przy wielu botach naraz', 'Przyciski funkcji, które dopiero nadejdą'] },
+    { v: '3.7', what: 'Wersja na Windowsa (potem Linux)', status: 'next',
       ideas: ['Instalator .exe z tym samym wyglądem', 'Wspólne ustawienia i pamięć świata między komputerami', 'Linux (AppImage) po Windowsie'] },
-    { v: '3.8', what: 'Tryb prosty i tryb eksperta w ustawieniach, zgłaszanie błędów za zgodą', status: 'planned',
-      ideas: ['Tryb prosty domyślnie – wszystkie ustawienia po włączeniu trybu eksperta', 'Rój: lekkie boty bez AI na jedno zadanie, rzeczy zawsze do skrzyni', 'Kody błędów i zgłaszanie błędów (także z pomocą AI) – tylko za zgodą'] },
-    { v: '3.9', what: 'Ostatnie funkcje (3.9.0 i 3.9.1), potem już tylko naprawianie błędów przed 4.0', status: 'planned',
-      ideas: ['3.9.0: ostatnia nowa funkcja', '3.9.1: zapomniane funkcje – potem koniec nowości', '3.9.x: wyłącznie poprawki, aż błędy znikną'] },
+    // 22.12: plan Piotrka – ostatnie funkcje przechodzą do 3.8, 3.9 to nowe jądro, 3.9.1 zapomniane funkcje, potem tylko poprawki
+    { v: '3.8', what: 'Tryb prosty i tryb eksperta w ustawieniach, zgłaszanie błędów za zgodą, ostatnie nowe funkcje', status: 'planned',
+      ideas: ['Tryb prosty domyślnie – wszystkie ustawienia po włączeniu trybu eksperta', 'Rój: lekkie boty bez AI na jedno zadanie, rzeczy zawsze do skrzyni', 'Kody błędów i zgłaszanie błędów (także z pomocą AI) – tylko za zgodą', 'Instinct++ 2: własny mały model do grania – „Pobierz dodatkowy model”', 'Ostatnie nowe funkcje przed nowym jądrem'] },
+    { v: '3.9', what: 'Nowe jądro od zera: szybsze, z mniejszą liczbą błędów i z nowymi funkcjami', status: 'planned',
+      ideas: ['3.9.0: przepisane całe jądro – optymalizacja, usunięcie jak najwięcej błędów, nowe funkcje', '3.9.1: zapomniane funkcje', '3.9.x: potem już tylko poprawki, aż błędy znikną'] },
     { v: '4.0.0', what: 'Pierwsze publiczne wydanie (beta) dla wszystkich', status: 'planned',
       ideas: ['Własny silnik – nowe wersje Minecrafta bez czekania na Mineflayera', 'Menu tylko z gotowymi, sprawdzonymi funkcjami', 'Nazwa silnika do wybrania (np. Mindwalker / Cubemind)'] }
   ] },
@@ -79,6 +80,8 @@ module.exports.LAB = {
     { id: 'ollamaTools', name: 'Narzędzia modelu Ollama', desc: 'Ollama może przekazać botowi wywołania craftingu, ruchu i kopania jako funkcje. Zgodność zależy od wybranego modelu.', howto: 'Wybierz model Qwen3 i poproś o kilka pochodni. Sprawdź operację craft w podglądzie myślenia.' },
     { group: 'core', id: 'kernel30', name: 'Jądro 3.0: krótkie trasy i wyjście na powierzchnię (domyślnie wł.)', desc: 'Wyznacza krótkie trasy z wejściem i zejściem o blok. Jeśli zgubi drogę pod ziemią, może wykopać schody na powierzchnię.',
       howto: 'Wskaż cel za stopniem albo niską rampą. Zablokuj przejście podczas marszu i sprawdź, czy bot wyznaczy je ponownie.' },
+    { group: 'core', id: 'instinctpp', name: 'Instinct++: nauczony instynkt (domyślnie wł.)', desc: 'Bot zapamiętuje prośby, które AI już raz rozwiązało i które naprawdę się udały. Gdy taka prośba wraca, robi ją od razu, bez pytania modelu – szybciej i bez zużywania limitu AI. Liczby z nowej prośby podmienia. Gdy coś nie wyjdzie, wraca do modelu.',
+      howto: 'Poproś dwa razy o to samo, np. „zbierz 16 drewna” (AI musi być włączone). Za trzecim razem napisz „zbierz 8 drewna” i sprawdź w podglądzie myślenia, że odpowiedział Instinct++, a nie model.' },
     { group: 'core', id: 'goals29', name: 'Planer celów (domyślnie wł.)', desc: 'Po rozpoznaniu braku materiału, narzędzia, jedzenia, paliwa, podparcia lub drogi próbuje rozwiązać brak i wznawia ten sam krok. Zatrzymuje powtarzające się próby.',
       howto: 'Zleć plan ze sprawdzeniem materiału, którego bot nie ma, i kolejnym krokiem. Sprawdź, czy zdobędzie materiał przed wznowieniem.' },
     { group: 'core', id: 'channels29', name: 'Harmonogram akcji: je w marszu, tarcza (domyślnie wł.)', desc: 'Rozdziela nogi, ręce, patrzenie i czat. Niezależne akcje mogą działać naraz, a akcje używające tego samego kanału czekają na siebie. Odruch ma pierwszeństwo.',

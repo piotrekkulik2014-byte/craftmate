@@ -58,7 +58,7 @@ function createCore (bot, store, o) {
   c.nearestEntity = (name, r) => !name ? null : Object.values(bot.entities).filter(e => e !== bot.entity && (e.name === name || e.username === name) && e.position.distanceTo(bot.entity.position) < (r || 24)).sort((a, b) => a.position.distanceTo(bot.entity.position) - b.position.distanceTo(bot.entity.position))[0] || null
 
   c.chat = createChat(bot, store, { settings: c.settings, owner: () => c.ownerName() })
-  c.world = createWorld(bot, store, { ownerPos: c.ownerPos })
+  c.world = createWorld(bot, store, { ownerPos: c.ownerPos, light: ((c.settings() || {}).app || {}).extraBot === 'swarm' }) // 3.6.14: rój – migawki chunków wolniej
   c.move = createMove(bot, c.world, true)
   c.move.prof = c.prof
   const schedule = (target, method, lanes, label) => {

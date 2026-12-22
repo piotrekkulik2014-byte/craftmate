@@ -19,6 +19,8 @@ function setup (env) {
   if (S().ai && S().ai.provider === 'chatgpt-app') env.saveSettings({ ...S(), ai: { ...S().ai, provider: 'ollama', model: (S().ai.models || {}).ollama || S().ai.model } }) // tryb ChatGPT był tylko na kanale Jasia
   // 3.0.0: nowe jądro włączone raz przy aktualizacji (planer celów, kanały akcji, trasy jądra 3.0); w Alfie da się wyłączyć
   if (!(S().lab || {}).v3) env.saveSettings({ ...S(), lab: { ...(S().lab || {}), v3: true, goals29: true, channels29: true, kernel30: true } })
+  // 3.6.14: Instinct++ włączony raz przy aktualizacji (potem da się go wyłączyć w eksperymentach)
+  if ((S().lab || {}).instinctpp === undefined) env.saveSettings({ ...S(), lab: { ...(S().lab || {}), instinctpp: true } })
   const runner = new BotRunner(S, { dataDir: env.dataDir, devMode: env.devMode, codeInfo: env.codeInfo })
   // 3.5: drużyna – dodatkowe boty (każdy we własnym kontekście; łączą się razem z głównym)
   require('./v2/lib/kumple').version = (env.codeInfo && env.codeInfo.version) || ''

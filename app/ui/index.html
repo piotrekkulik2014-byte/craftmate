@@ -89,6 +89,8 @@
         <ul class="mini" id="learned"></ul>
         <div class="sub">Lekcje z porażek</div>
         <ul class="mini" id="lessons"></ul>
+        <div class="sub">Instinct++</div>
+        <div class="muted" id="instinct-stat">Jeszcze nic – uczy się z próśb, które AI rozwiąże.</div>
       </div>
       <div class="card">
         <div class="card-title">Pamięć świata <span class="muted right" id="world-key"></span></div>
@@ -211,6 +213,12 @@
       </div></div>
     </div>
 <div class="form show section">
+      <div class="group"><h3 class="group-title">Instinct++</h3>
+      <div class="group-body">
+        <p class="muted hint">Prośby, które AI już rozwiązało i które się udały, bot robi potem sam – od razu i bez zużywania limitu AI. Wyłączysz to w zakładce Alfa.</p>
+        <div class="muted" id="instinct-stat2">Jeszcze nic – uczy się z próśb, które AI rozwiąże.</div>
+        <div class="soon"><div><b>Własny mały model do grania (Instinct++ 2)</b><small>Mały model tylko do Minecrafta, douczony na udanych decyzjach bota. Działa bez internetu.</small></div><button type="button" disabled>Pobierz dodatkowy model</button><span class="soon-v">w 3.8</span></div>
+      </div></div>
       <div class="group"><h3 class="group-title">Myślenie</h3>
       <div class="group-body">
         <label class="switch field tg-row"><input id="think-on" type="checkbox"/><span></span><em class="f-name">Pozwól modelowi myśleć przed odpowiedzią (wolniej, ale mądrzej)</em></label>
@@ -282,6 +290,7 @@
         <div id="team-list"></div>
         <div class="row"><button type="button" id="team-add">Dodaj bota</button><span class="muted" id="team-note"></span></div>
         <label class="switch field tg-row"><input id="team-swarm" type="checkbox"/><span></span><em class="f-name">Rój: do 20 botów, każdy w osobnym wątku (potrzebuje więcej pamięci; na serwerach online każdy bot musi mieć własne konto)</em></label>
+<div class="soon"><div><b>Lekkie boty roju</b><small>Boty bez AI do jednego zadania, np. tylko drewno albo tylko kopanie. Rzeczy zawsze odnoszą do skrzyni.</small></div><button type="button" disabled>Dodaj lekkiego bota</button><span class="soon-v">w 3.8</span></div>
         <div class="row hidden" id="team-swarm-row"><input id="team-many" type="number" min="1" max="19" value="5" style="width:5em"/><button type="button" id="team-add-many">Dodaj tyle botów</button>
           <label class="field" style="margin:0"><em class="f-name">Przerwa między wejściami (s)</em><input id="team-delay" type="number" min="2" max="60" value="5" style="width:5em"/></label></div>
         <label class="switch field tg-row"><input id="team-same" type="checkbox"/><span></span><em class="f-name">Takie same ustawienia dla wszystkich botów (wyłącz, żeby każdy miał własne AI i zachowanie)</em></label>
@@ -338,6 +347,11 @@
       <div class="group"><h3 class="group-title">Eksperymenty</h3>
       <div class="group-body">
         <div id="lab-exps"></div>
+      </div></div>
+      <div class="group"><h3 class="group-title">Następne jądro</h3>
+      <div class="group-body">
+        <div class="soon"><div><b>Nowe jądro 3.9</b><small>Przepisane od zera: szybsze, z mniejszą liczbą błędów i lepsze przy wielu botach.</small></div><span class="switch off"><input type="checkbox" disabled><span></span></span><span class="soon-v">w 3.9</span></div>
+        <div class="soon"><div><b>Własny silnik</b><small>Nowe wersje Minecrafta od razu, bez czekania na Mineflayera.</small></div><span class="switch off"><input type="checkbox" disabled><span></span></span><span class="soon-v">w 4.0</span></div>
       </div></div>
       <div class="group"><h3 class="group-title">Tryb dewelopera (szybkie poprawki)</h3>
       <div class="group-body">
@@ -450,6 +464,12 @@
         <label class="field"><em class="f-name">Jak wygląda bot</em><select id="skin-mode"><option value="ai">Skin AI – robot Craftmate (domyślnie)</option><option value="plik">Mój plik skina (.png)</option><option value="brak">Nie zmieniaj skina konta</option></select></label></div>
         <div class="row hidden" id="skin-file-row"><input type="file" id="skin-file" accept="image/png"><span class="muted" id="skin-file-note"></span></div>
         <p class="muted hint">Działa tylko na koncie Microsoft bota (nie na koncie offline) i zmienia skin tego konta. Inni zobaczą go po następnym wejściu bota na serwer.</p>
+      </div></div>
+      <div class="group"><h3 class="group-title">Już wkrótce</h3>
+      <div class="group-body">
+        <p class="muted hint">Tak będą wyglądać funkcje z planu do 4.0. Jeszcze nie działają.</p>
+        <div class="soon"><div><b>Tryb prosty i ekspercki</b><small>Prosty pokazuje tylko najważniejsze ustawienia, ekspercki – wszystkie.</small></div><span class="seg-off" aria-disabled="true"><span>Prosty</span><span>Ekspercki</span></span><span class="soon-v">w 3.8</span></div>
+        <div class="soon"><div><b>Zgłaszanie błędów z pomocą AI</b><small>AI opisze problem i doda kod błędu. Wysyła tylko wtedy, gdy się zgodzisz.</small></div><span class="switch off"><input type="checkbox" disabled><span></span></span><span class="soon-v">w 3.8</span></div>
       </div></div>
       <div class="group"><h3 class="group-title">Jądro 3.0</h3>
       <div class="group-body">

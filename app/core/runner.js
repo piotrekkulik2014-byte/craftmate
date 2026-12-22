@@ -182,6 +182,8 @@ class BotRunner extends EventEmitter {
       mind: Object.assign({ provider: cfg.ai.provider, claudeListening: st.listening, thinker: Thinker.activeFor(cfg.ai), thinking: !!(this.thinker && this.thinker.busy) }, this._modelState(cfg.ai)),
       dev: this.devMode, code: this.codeInfo, lab: cfg.lab || {}, view: this.viewInfo(),
       learned: this.store ? (this.store.get('umiejetnosci', () => ({ list: [] })).list || []).slice().sort((a, b) => (b.uses - a.uses) || (b.t - a.t)).slice(0, 6).map(x => ({ goal: x.goal, uses: x.uses || 1 })) : [],
+      // 3.6.14: Instinct++ – ile próśb zna i ile robi już sam, bez modelu
+      instinct: (() => { const m = this.store ? (this.store.get('instynkt', () => ({ map: {} })).map || {}) : {}; const a = Object.values(m); return { known: a.length, ready: a.filter(e => e.ok >= 2 && e.ok / (e.ok + e.fail) >= 0.75).length } })(),
       lessons: this.store ? (this.store.get('lekcje', () => ({ list: [] })).list || []).slice(-6).reverse().map(x => ({ what: x.what, why: x.why, n: x.n || 1 })) : []
     }
     if (c && b && b.entity && this.state === 'online') {

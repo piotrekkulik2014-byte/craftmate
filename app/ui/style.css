@@ -105,8 +105,8 @@ nav button { transition: background .12s; margin-bottom: 2px; }
 .bars { display: flex; flex-direction: column; gap: 5px; }
 .bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 4px; transition: width .4s; }
-.bar.hp span { background: #e5484d; }
-.bar.food span { background: #d08c3c; }
+.bar.hp span { background: #c8524b; }
+.bar.food span { background: #b9823f; }
 .bar.low span { animation: pulse 1s 4 alternate; }
 @keyframes pulse { from { opacity: 1 } to { opacity: .45 } }
 .stage { font-weight: 500; line-height: 1.4; }
@@ -233,7 +233,7 @@ header.page .head-btn .ic { width: calc(15px * var(--fs)); height: calc(15px * v
 .card, .guide, .prov, #task-list li, .road, .banner { border-radius: var(--r); }
 .card { padding: var(--pad); }
 .cards { gap: var(--gap); }
-.tab > .card + .card, .tab > .card + .guide { margin-top: var(--gap); }
+.tab { gap: var(--gap); } /* 3.6.14: jeden odstęp między kartami (wcześniej odstęp kolumny + margines = podwójny) */
 button, input, select, nav button, .langs span, .seg span { border-radius: var(--r-s); }
 .nav-ind { border-radius: var(--r-s); }
 .page-ic { border-radius: var(--r); }
@@ -392,3 +392,15 @@ button, input, select, textarea { font-size: inherit; }
 .card:hover { border-color: color-mix(in srgb, var(--text) 14%, var(--line)); }
 button.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
 #tab-panel > .card.wide { max-width: none; }
+
+/* 3.6.14: funkcje z planu, które dopiero nadejdą – widać, gdzie będą, ale jeszcze nie działają */
+.soon { display: flex; align-items: center; gap: 16px; }
+.soon > div { flex: 1; min-width: 0; }
+.soon b { display: block; font-weight: 500; }
+.soon small { display: block; margin-top: 2px; color: var(--muted); font-size: calc(12px * var(--fs)); line-height: 1.4; }
+.soon button[disabled], .soon .switch.off, .soon .seg-off { opacity: .5; cursor: not-allowed; pointer-events: none; }
+.soon .switch.off { display: inline-flex; }
+.soon .seg-off { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; font-size: calc(12px * var(--fs)); }
+.soon .seg-off > span { padding: 4px 10px; border-radius: 6px; }
+.soon .seg-off > span:first-child { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.soon-v { flex: none; min-width: 44px; text-align: center; font-size: calc(11px * var(--fs)); color: var(--muted); font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }

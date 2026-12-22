@@ -529,6 +529,8 @@ function renderStatus (s) {
   }
   $('stage').textContent = s.stage ? s.stage.text : online ? '—' : 'Etap gry pojawi się, gdy bot będzie w grze.'
   $('stage').classList.toggle('behind', !!(s.stage && s.stage.behind))
+  // 3.6.14: Instinct++ – na panelu i w zakładce Model AI
+  if (s.instinct && s.instinct.known) { const t = `Zna ${s.instinct.known} próśb, ${s.instinct.ready} robi już sam, bez modelu.`; for (const id of ['instinct-stat', 'instinct-stat2']) if ($(id) && $(id).dataset.k !== t) { $(id).dataset.k = t; $(id).textContent = t } }
   const kk = JSON.stringify(s.learned || [])
   if (kk !== $('learned').dataset.k) {
     $('learned').dataset.k = kk; $('learned').innerHTML = ''
@@ -547,7 +549,7 @@ function renderStatus (s) {
     const names = { ollama: 'Lokalny (Ollama)', 'claude-app': 'Aplikacja Claude', anthropic: 'Claude API', openai: 'API OpenAI' }
     // kropka: zielona = model odpowie (Claude słucha albo model gotowy), czerwona = wybrany model nie działa (np. Ollama wyłączona), żółta = tylko proste polecenia
     const dot = m.claudeListening || (m.thinker && m.ready !== false) ? 'ok' : m.thinker ? 'bad' : 'warn'
-    $('ai-state').innerHTML = S.ai.enabled === false ? 'AI wyłączone' : `<span class="dot ${dot}"></span>` + (m.claudeListening ? 'Claude słucha' : m.thinker ? names[S.ai.provider === 'claude-app' ? (S.ai.fallback || {}).provider : S.ai.provider] || 'model' : 'tylko proste polecenia')
+    $('ai-state').innerHTML = S.ai.enabled === false ? 'AI wyłączone' : `<span class="dot ${dot}"></span>` + (m.claudeListening ? 'Claude słucha' : m.thinker ? names[S.ai.provider === 'claude-app' ? (S.ai.fallback || {}).provider : S.ai.provider] || 'model' : 'Tylko proste polecenia')
     $('ai-detail').textContent = m.thinking ? 'myśli…' : (m.claudeListening ? 'przez folder-most' : m.thinker && m.ready === false ? m.readyWhy : m.thinker ? (S.ai.provider === 'claude-app' ? 'zapasowy: ' + ((S.ai.fallback || {}).model || '') : S.ai.model || '') : S.ai.provider === 'claude-app' ? 'otwórz czat w aplikacji Claude' : '—')
   }
   if (s.code) showCode(s.code)

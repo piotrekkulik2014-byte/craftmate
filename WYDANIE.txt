@@ -4,9 +4,36 @@
 #   duza          → np. 2.5.2 → 3.0.0   (nowe jądro)
 #   kanal: jasdeverp → wersje kolegi (gałąź jasdeverp, jasdeverp-v1.x); bez tej linijki = kanał główny (main, v2.x)
 rodzaj: poprawka
-wersja: 3.6.11
+wersja: 3.6.14
 
-# Co nowego – Craftmate 3.6.11
+# Co nowego – Craftmate 3.6.14
+- Instinct++: bot zapamiętuje prośby, które AI już rozwiązało i które naprawdę się udały (np. „zbierz 16 drewna”).
+  Gdy taka prośba wraca, robi ją od razu, bez pytania modelu – szybciej i bez zużywania limitu AI. Liczby podmienia,
+  nie powtarza pozycji ani zgód, a gdy coś nie wyjdzie, wraca do modelu. Na panelu i w zakładce Model AI widać, ile już umie.
+  Domyślnie włączony (Aplikacja → Jądro 3.0 albo Alfa)
+- Szybciej przy wielu botach: dodatkowe boty widzą mniej chunków (drużyna 8, rój 6 zamiast 12) – mniej pamięci, procesora
+  i ruchu sieciowego; w roju zapisują mapę świata wolniej i nie pilnują folderu wtyczek. Główny bot bez zmian
+- Aplikacja: przyciski funkcji, które dopiero nadejdą (z numerem wersji): własny mały model (Instinct++ 2), lekkie boty
+  roju, tryb prosty i ekspercki, zgłaszanie błędów z pomocą AI, nowe jądro 3.9, własny silnik 4.0
+- Aplikacja: jeden odstęp między kartami (wcześniej podwójny), spokojniejsze paski zdrowia i jedzenia
+- Instalator .dmg: bez napisów (były tylko po polsku) – zostaje sama strzałka do folderu Aplikacje
+- Plan: Instinct++ zrobiony, następny jest Windows (3.7); własny mały model przeszedł do 3.8
+
+
+# Wcześniej – Craftmate 3.6.13
+- Craftmate Developer Tool: wtyczka do Claude i ChatGPT do rozwijania Craftmate – lekka albo pełna, do pobrania na stronie (sekcja „Dla twórców”)
+- Instinct++ przesunięty na 3.6.14
+- Strona: sekcja „Dla twórców” pod pobieraniem – przełącznik Claude / ChatGPT i dwie wtyczki: deweloperska (lekka) i pełna deweloperska (z wiedzą o projekcie). Wiedza pełnej wtyczki odświeża się przy każdym wydaniu
+- Strona: opis planu zgodny z nowym planem (3.8 ostatnie nowości, 3.9 nowe jądro)
+- Automat kanału kolegi nie wlewa zmian w wtyczki/ (tak jak site/)
+
+# Wcześniej – Craftmate 3.6.12
+- Nowy plan do 4.0 (w aplikacji, na stronie i w PLAN-4.0.md): ostatnie nowe funkcje przechodzą do 3.8, a 3.9 to
+  przepisanie całego jądra od nowa – szybciej, mniej błędów, nowe funkcje. 3.9.1 to zapomniane funkcje, a potem
+  każde 3.9.x to już tylko poprawki
+- Instinct++ przesunięty na 3.6.13
+
+# Wcześniej – Craftmate 3.6.11
 - Strona: płynniejsze przejście pod zrzutem z gry. Przy przewijaniu obrazek rozjeżdża się z karty na całą szerokość,
   a jasna sekcja z czatem wjeżdża na niego zaokrąglonym brzegiem (bez twardej krawędzi i ciemnych pasów po bokach)
 - Instinct++ przesunięty na 3.6.12
