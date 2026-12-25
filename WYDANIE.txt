@@ -10,7 +10,7 @@ rodzaj: aktualizacja
 
 - Serwery z /register i /login: wpisz hasło bota w Ustawienia → Serwer, a bot sam się zarejestruje i zaloguje.
   Hasło jest szyfrowane na Macu. Ta wersja wymaga pobrania całej aplikacji.
-- Wydanie zbudowane ponownie (za pierwszym razem GitHub nie przydzielił Maca).
+- Wydanie zbudowane ponownie (GitHub wcześniej nie przydzielał Maca).
 
 # Co nowego – Craftmate 3.8.0 (kanał jasdeverp, autor: Jaś)
 - Bot gra w Minecraft 26.3. Wersję wykrywa sam, możesz ją też wybrać w ustawieniach. Starsze wersje (także 26.1.2)
